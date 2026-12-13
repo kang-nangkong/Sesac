@@ -1,0 +1,90 @@
+import pytest
+import json
+from app import app
+from backend.config import Config
+from backend.storage import Storage
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    test_data_dir = tmp_path / "data"
+    test_data_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(Config, "DATA_DIR", test_data_dir)
+    monkeypatch.setattr(Config, "USERS_FILE", test_data_dir / "users.json")
+    monkeypatch.setattr(Config, "PENDING_REGISTRATIONS_FILE", test_data_dir / "pending_registrations.json")
+    monkeypatch.setattr(Config, "HEALTH_RECORDS_FILE", test_data_dir / "health_records.json")
+    monkeypatch.setattr(Config, "ENABLE_DEV_MOCK", True)
+    Storage._ensure_files()
+
+    app.config["TESTING"] = True
+    with app.test_client() as client:
+        yield client
+
+def test_api_full_http_flow(client):
+    # 1. 소셜 로그인
+    res = client.post("/api/auth/social-login", json={
+        "provider": "kakao",
+        "social_uid": "kakao_http_test_1"
+    })
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["success"] is True
+    assert data["action"] == "NEW_PENDING_CREATED"
+    reg_id = data["registration_id"]
+
+    # 2. 상태 조회
+    status_res = client.get(f"/api/registration/{reg_id}/status")
+    assert status_res.status_code == 200
+    s_data = status_res.get_json()
+    assert s_data["is_expired"] is False
+
+    # 3. 본인확인 (성인 정상)
+    v_res = client.post(f"/api/registration/{reg_id}/verify-identity", json={
+        "legal_name": "테스터",
+        "birthdate": "19970520",
+        "phone_no": "010-5555-6666",
+        "telecom": "0"
+    })
+    assert v_res.status_code == 200
+    assert v_res.get_json()["is_adult"] is True
+
+    # 4. CANDiY 1차 인증 요청
+    c1_res = client.post(f"/api/registration/{reg_id}/candiy/first-request", json={
+        "login_type": "1",
+        "telecom": "0"
+    })
+    assert c1_res.status_code == 200
+    c1_data = c1_res.get_json()
+    assert c1_data["success"] is True
+    assert c1_data["remaining_seconds"] == 270
+
+    # 5. 2차 간편인증 확인 (adult_has_data)
+    c2_res = client.post(f"/api/registration/{reg_id}/candiy/second-request", json={
+        "mock_scenario": "adult_has_data"
+    })
+    assert c2_res.status_code == 200
+    c2_data = c2_res.get_json()
+    assert c2_data["success"] is True
+    assert c2_data["status"] == "COMPLETED"
+    user_id = c2_data["user_id"]
+
+    # 6. 정상 회원 검진 결과 조회
+    u_res = client.get(f"/api/user/{user_id}/checkup")
+    assert u_res.status_code == 200
+    u_data = u_res.get_json()
+    assert u_data["user"]["status"] == "ACTIVE"
+    assert u_data["health_record"]["record"]["checkup_date"] == "2026-10-16"
+
+    # 7. AI 개인화 선택 동의
+    ai_res = client.post(f"/api/user/{user_id}/ai-consent", json={"agreed": True})
+    assert ai_res.status_code == 200
+    assert ai_res.get_json()["ai_personalization_agreed"] is True
+
+    # 8. 기존 회원 재로그인 -> 로그인 즉시 처리 (재인증 없음)
+    login_again = client.post("/api/auth/social-login", json={
+        "provider": "kakao",
+        "social_uid": "kakao_http_test_1"
+    })
+    assert login_again.status_code == 200
+    la_data = login_again.get_json()
+    assert la_data["action"] == "LOGIN_EXISTING"
+    assert la_data["user"]["user_id"] == user_id

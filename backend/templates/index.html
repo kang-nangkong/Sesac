@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HARU 하루 - 맞춤 건강검진 케어</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="app-layout-wrapper">
+  <!-- Mobile Device Frame -->
+  <div class="mobile-device-container">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-bar-icons">
+        <span>5G</span>
+        <span>100%</span>
+      </div>
+    </div>
+
+    <!-- App Viewport (SPA Screens) -->
+    <div class="app-viewport" id="appViewport">
+
+      <!-- S-00-01: Intro Screen -->
+      <section class="screen active" id="screenIntro">
+        <div class="screen-header">
+          <span class="title-brand">HARU</span>
+        </div>
+        <h1 class="title-screen">다시 보지 않던 검진결과,<br>하루가 쉽게 알려드려요</h1>
+        <p class="desc-screen">방치되던 국가건강검진 기록을 간편하게 연동하고 나만의 맞춤 건강 가이드를 만나보세요.</p>
+        
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_main.png" alt="HARU 루루 캐릭터">
+        </div>
+
+        <div class="bottom-cta-container">
+          <button type="button" class="btn btn-kakao" id="btnKakaoStart">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#000000"><path d="M12 3C6.477 3 2 6.477 2 10.765c0 2.766 1.87 5.188 4.688 6.541l-1.196 4.388c-.105.385.326.697.643.468l5.228-3.48c.211.018.423.03.637.03 5.523 0 10-3.477 10-7.765C22 6.477 17.523 3 12 3z"/></svg>
+            카카오로 시작하기
+          </button>
+          <button type="button" class="btn btn-naver" id="btnNaverStart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M16.273 12.845L7.376 0H0v24h7.727V11.155L16.624 24H24V0h-7.727v12.845z"/></svg>
+            네이버로 시작하기
+          </button>
+          <p class="sub-notice-text">만 19세 이상, 본인 명의 검진 결과만 조회할 수 있어요</p>
+        </div>
+      </section>
+
+      <!-- S-00-08: Resume Pending Registration -->
+      <section class="screen" id="screenResume">
+        <div class="screen-header">
+          <span class="header-title">가입 이어하기</span>
+        </div>
+        <h1 class="title-screen">진행 중이던 가입을<br>이어서 할까요?</h1>
+        <p class="desc-screen">본인인증 단계부터 다시 진행하면 돼요</p>
+
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_resume.png" alt="가입 이어하기">
+        </div>
+
+        <div class="step-checklist">
+          <div class="step-item">
+            <div class="step-item-left">
+              <span class="step-check-icon done">✓</span>
+              <span>약관 동의</span>
+            </div>
+            <span class="step-badge done">완료</span>
+          </div>
+          <div class="step-item">
+            <div class="step-item-left">
+              <span class="step-check-icon done">✓</span>
+              <span>소셜 로그인</span>
+            </div>
+            <span class="step-badge done">완료</span>
+          </div>
+          <div class="step-item">
+            <div class="step-item-left">
+              <span class="step-check-icon active">•</span>
+              <span>본인확인 및 나이 확인</span>
+            </div>
+            <span class="step-badge in-progress">진행 중</span>
+          </div>
+          <div class="step-item">
+            <div class="step-item-left">
+              <span class="step-check-icon">•</span>
+              <span>검진결과 불러오기</span>
+            </div>
+            <span class="step-badge">대기</span>
+          </div>
+        </div>
+
+        <div class="bottom-cta-container">
+          <div class="card" style="padding: 12px 16px; margin-bottom: 4px; background: #FAFBFB; border: 1px solid #E5E8EB;">
+            <p style="font-size: 13px; color: #4E5968;" id="resumeExpireNotice">입력한 가입 정보는 12시간 동안 보관돼요</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnResumeProceed">이어서 진행하기</button>
+          <button type="button" class="btn btn-outline" id="btnResumeRestart">처음부터 다시 하기</button>
+        </div>
+      </section>
+
+      <!-- S-00-07: Minor User Rejection -->
+      <section class="screen" id="screenMinor">
+        <div class="screen-header">
+          <span class="title-brand">HARU</span>
+        </div>
+        <h1 class="title-screen">만 19세 이상부터<br>이용할 수 있어요</h1>
+        <p class="desc-screen">하루는 성인 국가건강검진 결과를 다뤄요.<br>입력하신 정보는 저장되지 않으니 안심하세요.</p>
+
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_minor.png" alt="미성년자 안내">
+        </div>
+
+        <div class="bottom-cta-container">
+          <button type="button" class="btn btn-primary" id="btnMinorBack">처음으로</button>
+        </div>
+      </section>
+
+      <!-- S-01-01: CANDiY & Identity Input Screen -->
+      <section class="screen" id="screenIdentityInput">
+        <div class="screen-header">
+          <button type="button" class="back-btn" id="btnBackToHome">✕</button>
+          <span class="header-title">본인인증</span>
+          <span class="header-spacer"></span>
+        </div>
+        <h1 class="title-screen">검진 결과를 불러오려면<br>본인 인증이 필요해요</h1>
+        <p class="desc-screen">국민건강보험공단에 저장된 검진 기록을 가져와요</p>
+
+        <!-- Auth Method Selector (Kakao / Naver) -->
+        <label class="form-label">간편인증 수단 선택</label>
+        <div class="auth-provider-selector">
+          <div class="auth-pill selected" data-login-type="1" id="pillKakaoAuth">
+            <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:#FEE500;"></span>
+            카카오톡
+          </div>
+          <div class="auth-pill" data-login-type="6" id="pillNaverAuth">
+            <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:#03C75A;"></span>
+            네이버
+          </div>
+        </div>
+
+        <form id="formIdentity">
+          <div class="form-group">
+            <label class="form-label" for="inputLegalName">이름</label>
+            <input type="text" class="form-input" id="inputLegalName" placeholder="홍길동" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="inputBirthdate">생년월일</label>
+            <input type="text" class="form-input" id="inputBirthdate" maxlength="10" placeholder="1998.01.01" required autocomplete="off">
+            <span style="font-size:11px; color:#8B95A1; margin-top:4px; display:block;">* 별도 본인확인 서버 검증을 통해 만 19세 이상을 확인합니다.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">통신사</label>
+            <button type="button" class="form-select-btn" id="btnOpenTelecomSheet">
+              <span id="selectedTelecomText">SKT</span>
+              <span style="color:#8B95A1;">▼</span>
+            </button>
+            <input type="hidden" id="inputTelecom" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="inputPhoneNo">휴대폰 번호</label>
+            <input type="tel" class="form-input" id="inputPhoneNo" maxlength="13" placeholder="010-0000-0000" required autocomplete="off">
+          </div>
+
+          <div class="bottom-cta-container">
+            <button type="submit" class="btn btn-primary" id="btnSubmitFirstAuth">
+              <span id="btnSubmitFirstAuthText">인증 요청하기</span>
+              <div class="spinner" id="spinnerFirstAuth" style="display:none;"></div>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- S-01-03: Waiting External Auth Screen -->
+      <section class="screen" id="screenAuthWaiting">
+        <div class="screen-header">
+          <button type="button" class="back-btn" id="btnCancelAuthWaiting">←</button>
+          <span class="header-title">본인인증</span>
+          <span class="header-spacer"></span>
+        </div>
+        <h1 class="title-screen"><span id="targetAuthProviderName">카카오톡</span>에서<br>인증을 완료해주세요</h1>
+        
+        <div class="timer-badge">
+          <span>남은 시간</span>
+          <strong id="timerDisplay">04:30</strong>
+        </div>
+
+        <div class="guide-instructions">
+          <div class="guide-step">
+            <span class="guide-step-num">1</span>
+            <div><strong id="guideTargetApp">카카오톡</strong> 알림을 열어요</div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-step-num">2</span>
+            <div><strong>[인증하기]</strong>를 눌러요</div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-step-num">3</span>
+            <div>하루로 돌아와 <strong>[인증 했어요]</strong>를 눌러요</div>
+          </div>
+        </div>
+
+        <p style="text-align:center; font-size:13px; color:#8B95A1; margin: 12px 0;">
+          알림이 오지 않았나요? <button type="button" class="text-btn-link" id="btnResendFirstAuth">다시 요청하기</button>
+        </p>
+
+        <div class="bottom-cta-container">
+          <button type="button" class="btn btn-primary" id="btnSubmitSecondAuth">
+            <span id="btnSubmitSecondAuthText">인증 했어요</span>
+            <div class="spinner" id="spinnerSecondAuth" style="display:none;"></div>
+          </button>
+          <button type="button" class="text-btn-link" id="btnChangeAuthMethod">다른 방법으로 인증하기</button>
+        </div>
+      </section>
+
+      <!-- S-01-08: Analyzing Checkup Results -->
+      <section class="screen" id="screenAnalyzing">
+        <div class="screen-header">
+          <span class="title-brand">HARU</span>
+        </div>
+        <h1 class="title-screen">검진결과를<br>불러오고 있어요</h1>
+        <p class="desc-screen">결과가 연결되면 요약 화면으로 이동해요</p>
+
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_searching.png" alt="검진결과 분석 중">
+        </div>
+
+        <div class="step-checklist">
+          <div class="step-item">
+            <div class="step-item-left">
+              <span class="step-check-icon done">✓</span>
+              <span>본인인증 확인</span>
+            </div>
+            <span class="step-badge done">완료</span>
+          </div>
+          <div class="step-item">
+            <div class="step-item-left">
+              <span class="step-check-icon done">✓</span>
+              <span>검진 결과 조회</span>
+            </div>
+            <span class="step-badge done">완료</span>
+          </div>
+          <div class="step-item">
+            <div class="step-item-left">
+              <span class="step-check-icon active">•</span>
+              <span>결과 분석 및 저장</span>
+            </div>
+            <span class="step-badge in-progress">진행 중</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- S-00-06 / S-01-07: Complete Screen -->
+      <section class="screen" id="screenComplete">
+        <div class="screen-header">
+          <span class="title-brand">HARU</span>
+        </div>
+        <h1 class="title-screen">인증이 완료됐어요<br>검진 결과를 불러왔어요</h1>
+
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_complete.png" alt="인증 완료">
+        </div>
+
+        <div class="card" style="border-left: 4px solid var(--color-green-primary);">
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span style="font-size:13px; color:#8B95A1;">이름</span>
+            <strong style="font-size:15px; color:#191F28;" id="completeUserName">-</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between;">
+            <span style="font-size:13px; color:#8B95A1;">최근 검진</span>
+            <strong style="font-size:15px; color:#191F28;" id="completeCheckupMeta">-</strong>
+          </div>
+        </div>
+
+        <div class="bottom-cta-container">
+          <button type="button" class="btn btn-primary" id="btnViewDashboard">건강검진 결과 확인하기</button>
+        </div>
+      </section>
+
+      <!-- S-01-10: Empty Result Screen (0건) -->
+      <section class="screen" id="screenResultEmpty">
+        <div class="screen-header">
+          <span class="title-brand">HARU</span>
+        </div>
+        <h1 class="title-screen">조회된 검진 결과가 없어요</h1>
+        <p class="desc-screen">최근 받은 검진은 시스템에 반영까지 시간이 걸릴 수 있어요.</p>
+
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_empty.png" alt="검진결과 없음">
+        </div>
+
+        <div class="bottom-cta-container">
+          <button type="button" class="btn btn-primary" id="btnAskAiRuru">AI 루루에게 물어보기</button>
+          <button type="button" class="btn btn-outline" id="btnRetryEmptyFetch">검진 결과 다시 불러오기</button>
+        </div>
+      </section>
+
+      <!-- S-01-09: Fetch Error Screen -->
+      <section class="screen" id="screenFetchError">
+        <div class="screen-header">
+          <span class="title-brand">HARU</span>
+        </div>
+        <h1 class="title-screen">검진결과를 불러올 수 없어요</h1>
+        <p class="desc-screen">네트워크 상황이나 건강보험공단 시스템 사정으로 일시적인 오류가 발생할 수 있어요.</p>
+
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_error.png" alt="검진결과 불러오기 오류">
+        </div>
+
+        <div class="bottom-cta-container">
+          <button type="button" class="btn btn-primary" id="btnRetryFetch">다시 시도하기</button>
+          <button type="button" class="text-btn-link" id="btnContactSupport">문제가 계속되나요? 고객지원 문의</button>
+        </div>
+      </section>
+
+      <!-- Save Error Screen -->
+      <section class="screen" id="screenSaveError">
+        <div class="screen-header">
+          <span class="title-brand">HARU</span>
+        </div>
+        <h1 class="title-screen">결과 저장에 실패했어요</h1>
+        <p class="desc-screen">검진 데이터는 정상 조회되었으나 저장 중 오류가 발생했습니다. 중복 저장 없이 안전하게 다시 저장할 수 있어요.</p>
+
+        <div class="hero-character-box">
+          <img src="/static/characters/luru_error.png" alt="저장 오류">
+        </div>
+
+        <div class="bottom-cta-container">
+          <button type="button" class="btn btn-primary" id="btnRetrySave">저장 다시 시도하기</button>
+        </div>
+      </section>
+
+      <!-- Health Dashboard Screen (Existing & Completed Users) -->
+      <section class="screen" id="screenDashboard">
+        <div class="screen-header">
+          <span class="title-brand">HARU 케어</span>
+          <button type="button" class="text-btn-link" id="btnLogoutUser">로그아웃</button>
+        </div>
+
+        <!-- Optional AI Consent Banner (P-01 최신 정책: 가입 시 필수 아님, 챗봇 첫 진입 시 별도 동의) -->
+        <div class="card" id="aiConsentBanner" style="background:#E6F1E5; border:1px solid #C4E2C2; padding:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <strong style="font-size:14px; color:#1E5C47;">[선택] AI 맞춤 건강상담</strong>
+              <p style="font-size:12px; color:#2E6B52; margin-top:4px;">검진결과를 바탕으로 루루가 1:1 건강 조언을 해드려요.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnAgreeAiConsent" style="height:34px; padding:0 12px; font-size:12px; border-radius:8px; width:auto;">동의</button>
+          </div>
+        </div>
+
+        <div style="margin: 16px 0 12px;">
+          <h2 style="font-size:20px; font-weight:800; color:#191F28;" id="dashUserGreeting"><span id="dashUserName">회원</span>님의 건강검진 리포트</h2>
+          <p style="font-size:13px; color:#8B95A1;" id="dashCheckupMeta">-</p>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="font-weight:700; color:#191F28;">혈압</span>
+            <span class="step-badge" id="bpStatusBadge">-</span>
+          </div>
+          <div style="font-size:26px; font-weight:800; color:#1E5C47;" id="dashBpVal">- / - <span style="font-size:14px; font-weight:500; color:#8B95A1;">mmHg</span></div>
+          <p style="font-size:12px; color:#6B7684; margin-top:6px;">정상 기준: 120/80 미만</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="font-weight:700; color:#191F28;">공복혈당</span>
+            <span class="step-badge" id="glucoseStatusBadge">-</span>
+          </div>
+          <div style="font-size:26px; font-weight:800; color:#1E5C47;" id="dashGlucoseVal">- <span style="font-size:14px; font-weight:500; color:#8B95A1;">mg/dL</span></div>
+          <p style="font-size:12px; color:#6B7684; margin-top:6px;">정상 기준: 100 미만</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="font-weight:700; color:#191F28;">총콜레스테롤 / LDL</span>
+            <span class="step-badge" id="cholStatusBadge">-</span>
+          </div>
+          <div style="font-size:26px; font-weight:800; color:#1E5C47;" id="dashCholVal">- / - <span style="font-size:14px; font-weight:500; color:#8B95A1;">mg/dL</span></div>
+          <p style="font-size:12px; color:#6B7684; margin-top:6px;">허리둘레: <span id="dashWaistVal">- cm</span> | BMI: <span id="dashBmiVal">-</span></p>
+        </div>
+      </section>
+
+    </div><!-- /app-viewport -->
+
+    <!-- Toast Notification (S-01-05 등) -->
+    <div class="toast-msg" id="toastMsg"></div>
+
+    <!-- Bottom Sheet: Terms Agreement (S-00-01 BS / S-00-02) -->
+    <div class="overlay" id="sheetOverlay"></div>
+    <div class="bottom-sheet" id="sheetTerms">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">하루 이용을 위해 동의해 주세요</h2>
+      <p style="font-size:13px; color:#8B95A1; margin-bottom:16px;">서비스 시작을 위해 필수 약관 및 검진 정보 이용에 동의가 필요해요.</p>
+
+      <div class="terms-item" style="border-bottom:2px solid #E5E8EB; padding-bottom:14px; margin-bottom:8px;">
+        <div class="terms-item-left" id="itemAgreeAll">
+          <div class="checkbox-circle checked" id="cbAgreeAll">✓</div>
+          <strong style="font-size:15px; color:#191F28;">전체 동의</strong>
+        </div>
+      </div>
+
+      <div class="terms-item">
+        <div class="terms-item-left" id="itemTermService">
+          <div class="checkbox-circle checked" id="cbTermService">✓</div>
+          <span>[필수] 서비스 이용약관 동의</span>
+        </div>
+        <span class="terms-view-link" id="btnViewTermsService">보기 〉</span>
+      </div>
+
+      <div class="terms-item">
+        <div class="terms-item-left" id="itemTermCheckup">
+          <div class="checkbox-circle checked" id="cbTermCheckup">✓</div>
+          <span>[필수] 건강검진 정보 수집•이용 동의</span>
+        </div>
+        <span class="terms-view-link" id="btnViewTermsCheckup">보기 〉</span>
+      </div>
+
+      <div class="terms-item">
+        <div class="terms-item-left" id="itemTermPrivacy">
+          <div class="checkbox-circle checked" id="cbTermPrivacy">✓</div>
+          <span>[필수] 개인정보 처리 안내 (회원정보•본인확인)</span>
+        </div>
+        <span class="terms-view-link" id="btnViewTermsPrivacy">보기 〉</span>
+      </div>
+
+      <p style="font-size:12px; color:#8B95A1; margin-top:12px; line-height:1.4;">
+        * AI 맞춤 챗봇 서비스 동의는 가입 완료 후 챗봇 이용 시 별도로 선택하실 수 있습니다.
+      </p>
+
+      <div style="margin-top:20px;">
+        <button type="button" class="btn btn-primary" id="btnProceedTerms">동의하고 계속하기</button>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: Telecom Selection (통신사 BS) -->
+    <div class="bottom-sheet" id="sheetTelecom">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">통신사 선택</h2>
+      <div class="telecom-list">
+        <div class="telecom-option" data-telecom-val="0" data-telecom-name="SKT">SKT <span>〉</span></div>
+        <div class="telecom-option" data-telecom-val="1" data-telecom-name="KT">KT <span>〉</span></div>
+        <div class="telecom-option" data-telecom-val="2" data-telecom-name="LG U+">LG U+ <span>〉</span></div>
+        <div class="telecom-option" data-telecom-val="0" data-telecom-name="알뜰폰 SKT">알뜰폰 SKT <span>〉</span></div>
+        <div class="telecom-option" data-telecom-val="1" data-telecom-name="알뜰폰 KT">알뜰폰 KT <span>〉</span></div>
+        <div class="telecom-option" data-telecom-val="2" data-telecom-name="알뜰폰 LG U+">알뜰폰 LG U+ <span>〉</span></div>
+      </div>
+    </div>
+
+    <!-- Popup Modal: Auth Expired (PU.png) -->
+    <div class="popup-modal" id="popupExpired">
+      <h3 class="popup-title">인증 시간이 지났어요</h3>
+      <p class="popup-desc">보안을 위해 4분 30초 안에 인증해야 해요.<br>새로 인증을 요청해 주세요.</p>
+      <button type="button" class="btn btn-primary" id="btnPopupRestartAuth">인증 다시 요청하기</button>
+    </div>
+
+    <!-- Terms Detail Modal ([공통] 약관 상세 UI) -->
+    <div class="popup-modal" id="modalTermsDetail" style="max-height:80vh; overflow-y:auto; text-align:left;">
+      <h3 class="popup-title" id="termsDetailTitle">약관 상세</h3>
+      <div id="termsDetailContent" style="font-size:13px; color:#4E5968; line-height:1.6; margin:16px 0;">
+        <!-- Filled dynamically -->
+      </div>
+      <button type="button" class="btn btn-primary" id="btnCloseTermsDetail">확인</button>
+    </div>
+
+  </div><!-- /mobile-device-container -->
+
+  <!-- Development Mock Controls Panel -->
+  {% if enable_dev_mock %}
+  <div class="dev-controls-panel">
+    <div class="dev-panel-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      HARU 개발용 테스트 시나리오
+    </div>
+    <p class="dev-panel-desc">
+      CANDiY 및 별도 본인확인 모의 응답 시나리오를 선택하여 다양한 예외 상황과 복구 경로를 즉시 검증할 수 있습니다. (개발 환경 전용)
+    </p>
+
+    <div class="dev-scenario-group">
+      <div class="dev-group-title">1. 정상 회원 가입 & 결과 처리</div>
+      <button type="button" class="dev-scenario-btn" data-scenario="adult_has_data">
+        ✅ 성인 · 검진 결과 있음 (정상 완료)
+        <span class="scenario-desc">만 19세 이상 + 2026 검진결과(134/86 주의) + 정상 저장</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="adult_empty_data">
+        🔍 성인 · 조회 성공 0건 (결과 없음)
+        <span class="scenario-desc">참고치만 존재, 검진 내역 0건 → 정상 회원 전환 및 0건 안내</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="existing_user">
+        👤 기존 회원 로그인
+        <span class="scenario-desc">재인증 없이 기 저장된 검진 결과 대시보드로 직행</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="diff_social">
+        🔀 다른 소셜 계정 신규 가입
+        <span class="scenario-desc">동일인이라도 DI 차단 없이 독립 가입 허용 검증</span>
+      </button>
+    </div>
+
+    <div class="dev-scenario-group">
+      <div class="dev-group-title">2. 본인확인 및 성인 판정 예외</div>
+      <button type="button" class="dev-scenario-btn" data-scenario="minor">
+        🛑 미성년자 (만 16세 청소년)
+        <span class="scenario-desc">만 19세 미만 판정 → 가입 중단, CANDiY 호출 차단 (S-00-07)</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="identity_fail">
+        ❌ 별도 본인확인 실패
+        <span class="scenario-desc">명의 불일치로 본인확인 실패 처리</span>
+      </button>
+    </div>
+
+    <div class="dev-scenario-group">
+      <div class="dev-group-title">3. CANDiY 1·2차 연동 오류 & 복구</div>
+      <button type="button" class="dev-scenario-btn" data-scenario="auth_pending">
+        ⏳ 외부 앱 인증 미완료
+        <span class="scenario-desc">카카오톡 인증 미완료 안내 및 재시도 허용 (S-01-05)</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="auth_expired">
+        ⏱ 4분 30초 간편인증 만료
+        <span class="scenario-desc">만료 팝업 노출 및 새 1차 요청 안내 (PU.png)</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="fetch_failed">
+        ⚠️ 공단 시스템 조회 실패
+        <span class="scenario-desc">조회 실패 안내 및 가입 미완료 상태 유지 (S-01-09)</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="save_failed">
+        💾 검진 데이터 저장 실패
+        <span class="scenario-desc">정상 회원 전환 보류 및 중복 없이 저장 재시도</span>
+      </button>
+      <button type="button" class="dev-scenario-btn" data-scenario="expired_12h">
+        ⌛ 12시간 가입 진행 만료
+        <span class="scenario-desc">가입 진행 계정 12시간 만료 시 파기 및 처음부터 안내</span>
+      </button>
+    </div>
+
+    <div class="dev-scenario-group">
+      <div class="dev-group-title">데이터 관리</div>
+      <button type="button" class="dev-scenario-btn" id="btnDevResetStorage" style="background:#742A2A; border-color:#9B2C2C;">
+        🗑️ 테스트 저장소 전체 초기화
+      </button>
+    </div>
+
+    <div class="dev-status-box" id="devStatusLog">
+      [System] HARU 개발 모드 활성화됨.<br>
+      CANDiY 실제 키 등록 여부: {{ '등록됨' if candiy_has_real_key else '개발용 Mock 어댑터 동작 중' }}<br>
+      대기 중인 요청 로그가 여기에 표시됩니다.
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
