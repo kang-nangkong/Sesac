@@ -48,6 +48,9 @@ export interface IndicatorCardOverride {
   trendText?: string;
   description?: string;
   bulletNote?: string;
+  detailedStage?: string;
+  warningDisplay?: boolean;
+  warningMessage?: string;
 
   // Scale bar & marker
   scaleValue?: string | number;
@@ -184,6 +187,7 @@ export function SummaryCardView({
   }
 
   // 2. S-02-02: Summary Query Error State
+  // 2. S-02-02: Summary Query Error State
   if (summaryError) {
     return (
       <div className="w-[402px] min-h-[700px] bg-[#F2F4F6] flex flex-col justify-center px-6 py-12 mx-auto font-sans">
@@ -196,22 +200,59 @@ export function SummaryCardView({
         <p className="text-xs text-[#5F6B66] text-center mb-6 leading-relaxed">
           {summaryError}
         </p>
-        {onRetrySummary && (
-          <button
-            type="button"
-            onClick={onRetrySummary}
-            className="w-full h-12 rounded-xl bg-[#156D56] text-white font-bold text-sm shadow hover:bg-[#173B35] transition-colors"
-          >
-            다시 시도하기
-          </button>
-        )}
+        <div className="space-y-2">
+          {onRetrySummary && (
+            <button
+              type="button"
+              onClick={onRetrySummary}
+              className="w-full h-12 rounded-xl bg-[#156D56] text-white font-bold text-sm shadow hover:bg-[#173B35] transition-colors"
+            >
+              다시 시도하기
+            </button>
+          )}
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-full h-12 rounded-xl bg-white border border-[#D5DCD8] text-[#1A1A1A] font-bold text-sm shadow-sm hover:bg-[#F2F4F6] transition-colors"
+            >
+              처음으로 돌아가기
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
-  // Dynamic Data Extraction with default values matching S-02-03.svg
-  const checkupDate = data?.checkupDate || summaryData?.checkupDate || '2026.11.16';
-  const orgName = data?.orgName || summaryData?.orgName || 'OO의원';
+  // S-02 Empty / Unauthenticated state when both summaryData and data are absent
+  if (!summaryData && !data) {
+    return (
+      <div className="w-[402px] min-h-[700px] bg-[#F2F4F6] flex flex-col justify-center px-6 py-12 mx-auto font-sans">
+        <div className="w-14 h-14 rounded-2xl bg-[#E8F0FE] text-[#156D56] flex items-center justify-center mx-auto mb-5">
+          <AlertCircle className="w-8 h-8" />
+        </div>
+        <h2 className="text-lg font-bold text-center text-[#1A1A1A] mb-2">
+          검진 결과 정보가 없습니다
+        </h2>
+        <p className="text-xs text-[#5F6B66] text-center mb-6 leading-relaxed">
+          본인인증 후 건강검진 결과를 조회해 주세요.
+        </p>
+        <button
+          type="button"
+          onClick={onBack || (() => {
+            window.location.href = process.env.NEXT_PUBLIC_INTRO_URL || 'http://localhost:5001';
+          })}
+          className="w-full h-12 rounded-xl bg-[#156D56] text-white font-bold text-sm shadow hover:bg-[#173B35] transition-colors"
+        >
+          본인인증 시작하기
+        </button>
+      </div>
+    );
+  }
+
+  // Dynamic Data Extraction (가상 데이터 노출 방지: 중립적 기본값)
+  const checkupDate = data?.checkupDate || summaryData?.checkupDate || '검진일 정보 없음';
+  const orgName = data?.orgName || summaryData?.orgName || '검진기관';
 
   // Indicators from summaryData
   const indicators = summaryData?.indicators || [];
@@ -220,10 +261,10 @@ export function SummaryCardView({
   const rawChol = indicators.find((i) => i.key === 'cholesterol');
 
   // Hero titles & subtitles
-  let defaultHeroHighlight = '혈압';
-  let defaultHeroRest = '확인이 필요해요';
-  let defaultSub1 = '두 수치가 함께 높으면 심장·혈관 질환 위험이 커질 수 있어요.';
-  let defaultSub2 = '지금 확인하면 생활습관만으로도 관리할 수 있는 단계예요.';
+  let defaultHeroHighlight = '건강검진';
+  let defaultHeroRest = '결과를 확인하세요';
+  let defaultSub1 = '정기적인 검진 관리를 통해 건강을 유지할 수 있어요.';
+  let defaultSub2 = '핵심 건강 지표를 꼼꼼히 확인해보세요.';
 
   if (summaryData) {
     if (summaryData.noJudgeableIndicators) {
@@ -251,72 +292,67 @@ export function SummaryCardView({
   const heroSubtitle2 = data?.heroSubtitle2 || defaultSub2;
 
   // Card 1: 혈압
-  const bpName = data?.bpCard?.name || '혈압';
-  const bpGradeLabel = data?.bpCard?.gradeLabel || rawBp?.gradeLabel || '주의';
-  const bpGrade = data?.bpCard?.grade || rawBp?.grade || 'CAUTION';
-  const bpValue = data?.bpCard?.value || rawBp?.valueDisplay.replace(/\s*mmHg$/, '') || '138/86';
+  const bpName = data?.bpCard?.name || rawBp?.name || '혈압';
+  const bpGradeLabel = data?.bpCard?.gradeLabel || rawBp?.gradeLabel || '정보 없음';
+  const bpGrade = data?.bpCard?.grade || rawBp?.grade || 'MISSING';
+  const bpValue = data?.bpCard?.value || (rawBp ? rawBp.valueDisplay.replace(/\s*mmHg$/, '') : '-');
   const bpUnit = data?.bpCard?.unit || rawBp?.unit || 'mmHg';
-  const bpTrend = data?.bpCard?.trendText || (rawBp?.isCaution ? '정상 → 주의로 올라갔어요' : '');
-  const bpDesc = data?.bpCard?.description || '심장이 피를 보낼 때와 쉴 때 혈관이 받는 압력이에요.';
-  const bpBullet = data?.bpCard?.bulletNote || (rawBp?.isCaution ? '이 구간이 이어지면 고혈압 위험이 있어요' : '');
-  const bpScaleValue = data?.bpCard?.scaleValue ?? (rawBp?.valueDisplay.replace(/\s*mmHg$/, '') || '138/86');
-  const bpScaleLabels = data?.bpCard?.scaleLabels || ['정상', '주의', '위험'];
-  const bpMarkerPos = data?.bpCard?.markerPositionPercent != null ? `${data.bpCard.markerPositionPercent}%` : '52%';
-  const bpDetailTitle = data?.bpCard?.detailTitle || '자세히 보기';
-  const bpDetailDesc = data?.bpCard?.detailDescription || '수축기 130~139mmHg 또는 이완기 80~89mmHg는 고혈압 전단계(주의)에 해당해요. 저염식과 규칙적인 유산소 운동이 도움돼요.';
+  const bpTrend = data?.bpCard?.trendText || (rawBp?.comparison?.diffText ? `이전 대비 ${rawBp.comparison.diffText}` : '');
+  const bpDesc = data?.bpCard?.description || rawBp?.definition || '심장이 피를 보낼 때와쉴 때 혈관이 받는 압력이에요.';
+  const bpWarningDisplay = data?.bpCard?.warningDisplay ?? rawBp?.warningDisplay ?? false;
+  const bpWarningMessage = data?.bpCard?.warningMessage || data?.bpCard?.bulletNote || rawBp?.warningMessage || rawBp?.bulletNote || '';
+  const bpDetailedStage = data?.bpCard?.detailedStage || rawBp?.detailedStage || '정보 없음';
+  const bpComparison = rawBp?.comparison;
+  const bpScaleData = rawBp?.bpScaleData || {
+    systolic: null,
+    diastolic: null,
+    systolicPercent: 50,
+    diastolicPercent: 50,
+  };
   const bpChatbotText = data?.bpCard?.chatbotButtonText || 'AI 루루와 상담하기';
-  const bpHospitalTitle = data?.bpCard?.hospitalTitle || '병원 상담을 권장해요';
-  const bpHospitalDesc = data?.bpCard?.hospitalDescription || '고혈압 전단계가 지속될 경우 정기적인 혈압 측정과 전문의 상담을 권장합니다.';
+  const bpHospitalTitle = data?.bpCard?.hospitalTitle || (bpGrade === 'DANGER' ? '병원 상담을 권장해요' : undefined);
+  const bpHospitalDesc = data?.bpCard?.hospitalDescription || (bpGrade === 'DANGER' ? '고혈압 의심 범위로 정기적인 혈압 측정과 전문의 상담을 권장합니다.' : undefined);
 
   // Card 2: 혈당
-  const glucoseName = data?.glucoseCard?.name || '혈당';
-  const glucoseGradeLabel = data?.glucoseCard?.gradeLabel || rawGlucose?.gradeLabel || '경계';
-  const glucoseGrade = data?.glucoseCard?.grade || rawGlucose?.grade || 'CAUTION';
-  const glucoseValue = data?.glucoseCard?.value || rawGlucose?.valueDisplay.replace(/\s*mg\/dL$/, '') || '105';
+  const glucoseName = data?.glucoseCard?.name || rawGlucose?.name || '혈당';
+  const glucoseGradeLabel = data?.glucoseCard?.gradeLabel || rawGlucose?.gradeLabel || '정보 없음';
+  const glucoseGrade = data?.glucoseCard?.grade || rawGlucose?.grade || 'MISSING';
+  const glucoseValue = data?.glucoseCard?.value || (rawGlucose ? rawGlucose.valueDisplay.replace(/\s*mg\/dL$/, '') : '-');
   const glucoseUnit = data?.glucoseCard?.unit || rawGlucose?.unit || 'mg/dL';
-  const glucoseTrend = data?.glucoseCard?.trendText || (rawGlucose?.isCaution ? '정상 → 경계로 올라갔어요' : '');
-  const glucoseDesc = data?.glucoseCard?.description || '공복 상태에서 잰 혈액 속 포도당 양이에요';
-  const glucoseBullet = data?.glucoseCard?.bulletNote || (rawGlucose?.isCaution ? '당뇨병 전단계 범위에요' : '');
-  const glucoseScaleValue = data?.glucoseCard?.scaleValue ?? (rawGlucose?.rangeBar?.current ?? 105);
-  const glucoseScaleLabels = data?.glucoseCard?.scaleLabels || ['정상', '경계', '주의'];
-  const glucoseMarkerPos = data?.glucoseCard?.markerPositionPercent != null ? `${data.glucoseCard.markerPositionPercent}%` : '52%';
-  const glucoseDetailTitle = data?.glucoseCard?.detailTitle || '자세히 보기';
-  const glucoseDetailDesc = data?.glucoseCard?.detailDescription || '공복혈당 100~125mg/dL는 당뇨병 전단계예요. 체중을 5~10% 줄이고 하루 30분 이상 걷기를 권장해요.';
+  const glucoseTrend = data?.glucoseCard?.trendText || (rawGlucose?.comparison?.diffText ? `이전 대비 ${rawGlucose.comparison.diffText}` : '');
+  const glucoseDesc = data?.glucoseCard?.description || rawGlucose?.definition || '공복 상태에서 잰 혈액 속 포도당 양이에요.';
+  const glucoseWarningDisplay = data?.glucoseCard?.warningDisplay ?? rawGlucose?.warningDisplay ?? false;
+  const glucoseWarningMessage = data?.glucoseCard?.warningMessage || data?.glucoseCard?.bulletNote || rawGlucose?.warningMessage || rawGlucose?.bulletNote || '';
+  const glucoseDetailedStage = data?.glucoseCard?.detailedStage || rawGlucose?.detailedStage || '정보 없음';
+  const glucoseComparison = rawGlucose?.comparison;
+  const glucoseMarkerPos = data?.glucoseCard?.markerPositionPercent != null
+    ? `${data.glucoseCard.markerPositionPercent}%`
+    : `${rawGlucose?.rangeBar?.markerPercent ?? 50}%`;
   const glucoseChatbotText = data?.glucoseCard?.chatbotButtonText || 'AI 루루와 상담하기';
-  const glucoseHospitalTitle = data?.glucoseCard?.hospitalTitle || '병원 상담을 권장해요';
-  const glucoseHospitalDesc = data?.glucoseCard?.hospitalDescription || '정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요.';
+  const glucoseHospitalTitle = data?.glucoseCard?.hospitalTitle || (glucoseGrade === 'DANGER' ? '병원 상담을 권장해요' : undefined);
+  const glucoseHospitalDesc = data?.glucoseCard?.hospitalDescription || (glucoseGrade === 'DANGER' ? '정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요.' : undefined);
 
   // Card 3: 총콜레스테롤
-  const cholName = data?.cholesterolCard?.name || '총콜레스테롤';
-  const cholGradeLabel = data?.cholesterolCard?.gradeLabel || rawChol?.gradeLabel || '정상';
-  const cholGrade = data?.cholesterolCard?.grade || rawChol?.grade || 'NORMAL';
-  const cholValue = data?.cholesterolCard?.value || rawChol?.valueDisplay.replace(/\s*mg\/dL$/, '') || '180';
+  const cholName = data?.cholesterolCard?.name || rawChol?.name || '총콜레스테롤';
+  const cholGradeLabel = data?.cholesterolCard?.gradeLabel || rawChol?.gradeLabel || '정보 없음';
+  const cholGrade = data?.cholesterolCard?.grade || rawChol?.grade || 'MISSING';
+  const cholValue = data?.cholesterolCard?.value || (rawChol ? rawChol.valueDisplay.replace(/\s*mg\/dL$/, '') : '-');
   const cholUnit = data?.cholesterolCard?.unit || rawChol?.unit || 'mg/dL';
-  const cholTrend = data?.cholesterolCard?.trendText || '안정적인 정상 범위를 유지하고 있어요';
-  const cholDesc = data?.cholesterolCard?.description || '혈액 속 콜레스테롤의 전체 양이에요.';
-  const cholBullet = data?.cholesterolCard?.bulletNote || '적정 수준을 잘 유지하고 있어요';
-  const cholScaleValue = data?.cholesterolCard?.scaleValue ?? (rawChol?.rangeBar?.current ?? 180);
-  const cholScaleLabels = data?.cholesterolCard?.scaleLabels || ['정상', '경계', '위험'];
-  const cholMarkerPos = data?.cholesterolCard?.markerPositionPercent != null ? `${data.cholesterolCard.markerPositionPercent}%` : '22%';
-  const cholDetailTitle = data?.cholesterolCard?.detailTitle || '자세히 보기';
-  const cholDetailDesc = data?.cholesterolCard?.detailDescription || '총콜레스테롤 수치가 200mg/dL 미만으로 정상 범위예요. 현재의 균형 잡힌 식습관과 규칙적인 생활을 유지해주세요.';
+  const cholTrend = data?.cholesterolCard?.trendText || (rawChol?.comparison?.diffText ? `이전 대비 ${rawChol.comparison.diffText}` : '');
+  const cholDesc = data?.cholesterolCard?.description || rawChol?.definition || '혈액 속 콜레스테롤의 전체 양이에요.';
+  const cholWarningDisplay = data?.cholesterolCard?.warningDisplay ?? rawChol?.warningDisplay ?? false;
+  const cholWarningMessage = data?.cholesterolCard?.warningMessage || data?.cholesterolCard?.bulletNote || rawChol?.warningMessage || rawChol?.bulletNote || '';
+  const cholDetailedStage = data?.cholesterolCard?.detailedStage || rawChol?.detailedStage || '정보 없음';
+  const cholComparison = rawChol?.comparison;
+  const cholMarkerPos = data?.cholesterolCard?.markerPositionPercent != null
+    ? `${data.cholesterolCard.markerPositionPercent}%`
+    : `${rawChol?.rangeBar?.markerPercent ?? 50}%`;
   const cholChatbotText = data?.cholesterolCard?.chatbotButtonText || 'AI 루루와 상담하기';
-  const cholHospitalTitle = data?.cholesterolCard?.hospitalTitle;
-  const cholHospitalDesc = data?.cholesterolCard?.hospitalDescription;
+  const cholHospitalTitle = data?.cholesterolCard?.hospitalTitle || (cholGrade === 'DANGER' ? '병원 상담을 권장해요' : undefined);
+  const cholHospitalDesc = data?.cholesterolCard?.hospitalDescription || (cholGrade === 'DANGER' ? '높은 수치가 이어지면 심혈관질환 위험이 높아질 수 있어요. 생활습관 교정과 의료진 상담을 권장합니다.' : undefined);
 
-  // Detail Items (S-03)
-  const defaultDetailItems: DetailItem[] = [
-    { name: '체질량지수(BMI)', value: '23.1', unit: 'kg/m²', evaluation: '정상' },
-    { name: '허리둘레', value: '86', unit: 'cm', evaluation: '정상' },
-    { name: '혈색소', value: '13.1', unit: 'g/dL', evaluation: '정상' },
-    { name: 'AST', value: '28', unit: 'U/L', evaluation: '정상' },
-    { name: 'ALT', value: '38', unit: 'U/L', evaluation: '정상' },
-    { name: '감마지티피(γ-GTP)', value: '41', unit: 'U/L', evaluation: '정상' },
-    { name: '혈청크레아티닌', value: '0.8', unit: 'mg/dL', evaluation: '정상' },
-    { name: '신사구체여과율(eGFR)', value: '98', unit: 'mL/min', evaluation: '정상' },
-    { name: '요단백', value: '음성', unit: '', evaluation: '정상' },
-  ];
-  const finalDetailItems = data?.detailItems || propDetailItems || defaultDetailItems;
+  // Detail Items (S-03): 가상 데이터가 주입되지 않도록 props/data 기반으로만 결정
+  const finalDetailItems = data?.detailItems ?? propDetailItems ?? [];
 
   // 세부 검진 항목: 값이 없는 항목은 화면에 노출하지 않으며, 이미지 판단에서도 제외
   const visibleDetailItems = (finalDetailItems || []).filter((item) => isValidDetailValue(item.value));
@@ -471,8 +507,8 @@ export function SummaryCardView({
           <h3 className="text-[20px] font-bold text-[#173B35] tracking-tight">핵심 주요 지표</h3>
         </div>
 
-        {/* Card 1: 혈압 (주의/경계 시 기본모양: ~153px / 스프레드 클릭 시 상세 표시) */}
-        <article className="w-[346px] mx-auto mb-3 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] p-[18px] shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
+        {/* Card 1: 혈압 */}
+        <article className="w-full max-w-[346px] mx-auto mb-3 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] p-[18px] shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-[18px] font-bold text-[#1A1A1A]">{bpName}</span>
@@ -491,7 +527,7 @@ export function SummaryCardView({
               <button
                 type="button"
                 onClick={() => toggleCard('bp')}
-                className="text-[#8C9691] p-0.5 hover:text-[#1A1A1A] transition-colors"
+                className="text-[#8C9691] p-0.5 hover:text-[#1A1A1A] transition-colors cursor-pointer"
                 aria-label={`혈압 카드 ${expandedCards['bp'] ? '접기' : '펼치기'}`}
               >
                 {expandedCards['bp'] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -499,93 +535,165 @@ export function SummaryCardView({
             </div>
           </div>
 
-          {/* 주의/경계이거나 펼쳐졌을 때: Trend line */}
-          {(bpGrade !== 'NORMAL' || expandedCards['bp']) && bpTrend && (
+          {/* Trend line (if comparison or trend exists) */}
+          {bpTrend && (
             <div className={`mt-1 flex items-center gap-1 text-[13px] font-medium ${bpGrade === 'NORMAL' ? 'text-[#2E9E6B]' : bpGrade === 'CAUTION' && bpGradeLabel === '경계' ? 'text-[#D98A0B]' : 'text-[#B8402C]'}`}>
-              <span>▲</span>
+              <span>{bpComparison?.diffDirection === 'down' ? '▼' : '▲'}</span>
               <span>{bpTrend}</span>
             </div>
           )}
 
-          {/* Description */}
+          {/* Definition Description (G열) */}
           <p className="mt-1 text-[13px] text-[#5F6B66] leading-relaxed">
             {bpDesc}
           </p>
 
-          {/* 주의/경계이거나 펼쳐졌을 때: Bullet note pill box */}
-          {(bpGrade !== 'NORMAL' || expandedCards['bp']) && bpBullet && (
+          {/* Warning Badge & Message (J열 노출함 시 K열 문구 표시) */}
+          {bpWarningDisplay && bpWarningMessage && (
             <div className={`mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-full ${
               bpGrade === 'NORMAL'
                 ? 'bg-[#EAF7EE] text-[#2E9E6B]'
-                : bpGrade === 'CAUTION' && bpGradeLabel === '경계'
+                : bpGradeLabel === '경계'
                 ? 'bg-[#FCF1DF] text-[#D98A0B]'
                 : 'bg-[#FCEBE8] text-[#B8402C]'
             }`}>
               <span className={`w-3.5 h-3.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold leading-none ${
                 bpGrade === 'NORMAL'
                   ? 'bg-[#2E9E6B]'
-                  : bpGrade === 'CAUTION' && bpGradeLabel === '경계'
+                  : bpGradeLabel === '경계'
                   ? 'bg-[#D98A0B]'
                   : 'bg-[#B8402C]'
               }`}>
                 {bpGrade === 'NORMAL' ? '✓' : '!'}
               </span>
-              <span>{bpBullet}</span>
+              <span>{bpWarningMessage}</span>
             </div>
           )}
 
-          {/* 스프레드 클릭 시 상세 표시 (혈당 영역과 동일한 상세 구성) */}
+          {/* Expanded State (스프레드 클릭 시 상세 표시) */}
           {expandedCards['bp'] && (
-            <div className="mt-5 pt-2">
-              {/* Scale Marker & Bubble */}
-              <div className="relative pt-7 pb-1">
-                <div
-                  className="absolute top-0 flex flex-col items-center -translate-x-1/2"
-                  style={{ left: bpMarkerPos }}
-                >
-                  <div className="bg-[#173B35] text-white text-[12px] font-bold px-3 py-0.5 rounded-full shadow-xs whitespace-nowrap">
-                    지금 {bpScaleValue}
+            <div className="mt-5 pt-2 border-t border-gray-100">
+              {/* Detailed Stage (I열) */}
+              <div className="flex items-center justify-between py-2 mb-2">
+                <span className="text-[12px] font-medium text-[#5F6B66]">상세 판정 단계</span>
+                <span className={`text-[12px] font-bold px-2.5 py-0.5 rounded-full ${getBadgeStyle(bpGrade)}`}>
+                  {bpDetailedStage}
+                </span>
+              </div>
+
+              {/* BP Dual Sub-indicator Scale (수축기 & 이완기 분리 축) */}
+              <div className="space-y-4 pt-2 pb-2">
+                {/* Systolic (수축기) */}
+                <div>
+                  <div className="flex justify-between items-center text-[12px] mb-6">
+                    <span className="font-semibold text-[#173B35]">수축기 혈압</span>
+                    <span className="text-[11px] font-medium text-[#8C9691]">기준: 120 / 140 mmHg</span>
                   </div>
-                  <svg width="8" height="4" viewBox="0 0 8 4" fill="none" className="-mt-px">
-                    <path d="M0 0L4 4L8 0" fill="#173B35" />
-                  </svg>
-                  <div className="w-3.5 h-3.5 rounded-full bg-white border-2 border-[#173B35] z-10" />
+
+                  <div className="relative pt-6 pb-1">
+                    <div
+                      className="absolute top-0 flex flex-col items-center -translate-x-1/2"
+                      style={{ left: `${bpScaleData.systolicPercent}%` }}
+                    >
+                      <div className="bg-[#173B35] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                        수축기 {bpScaleData.systolic ?? '-'}
+                      </div>
+                      <svg width="6" height="3" viewBox="0 0 6 3" fill="none" className="-mt-px">
+                        <path d="M0 0L3 3L6 0" fill="#173B35" />
+                      </svg>
+                      <div className="w-3 h-3 rounded-full bg-white border-2 border-[#173B35] z-10" />
+                    </div>
+
+                    <div className="flex items-center gap-1.5 -mt-[10px]">
+                      <div className="w-[38%] h-2 rounded-full bg-[#2E9E6B]" title="정상 (<120)" />
+                      <div className="w-[30%] h-2 rounded-full bg-[#D98A0B]" title="경계 (120~139)" />
+                      <div className="w-[32%] h-2 rounded-full bg-[#E0533D]" title="주의 (>=140)" />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-1.5 px-12">
+                    <span>120</span>
+                    <span>140</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-0.5 px-3">
+                    <span>정상</span>
+                    <span>경계</span>
+                    <span>주의</span>
+                  </div>
                 </div>
 
-                {/* 3 Separate Horizontal Rounded Pill Bars */}
-                <div className="flex items-center gap-1.5 -mt-[11px]">
-                  <div className="flex-1 h-2 rounded-full bg-[#2E9E6B]" title="정상 구간" />
-                  <div className="w-[34%] h-2 rounded-full bg-[#D98A0B]" title="주의 구간" />
-                  <div className="w-[28%] h-2 rounded-full bg-[#E0533D]" title="위험 구간" />
+                {/* Diastolic (이완기) */}
+                <div className="pt-2">
+                  <div className="flex justify-between items-center text-[12px] mb-6">
+                    <span className="font-semibold text-[#173B35]">이완기 혈압</span>
+                    <span className="text-[11px] font-medium text-[#8C9691]">기준: 80 / 90 mmHg</span>
+                  </div>
+
+                  <div className="relative pt-6 pb-1">
+                    <div
+                      className="absolute top-0 flex flex-col items-center -translate-x-1/2"
+                      style={{ left: `${bpScaleData.diastolicPercent}%` }}
+                    >
+                      <div className="bg-[#173B35] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                        이완기 {bpScaleData.diastolic ?? '-'}
+                      </div>
+                      <svg width="6" height="3" viewBox="0 0 6 3" fill="none" className="-mt-px">
+                        <path d="M0 0L3 3L6 0" fill="#173B35" />
+                      </svg>
+                      <div className="w-3 h-3 rounded-full bg-white border-2 border-[#173B35] z-10" />
+                    </div>
+
+                    <div className="flex items-center gap-1.5 -mt-[10px]">
+                      <div className="w-[38%] h-2 rounded-full bg-[#2E9E6B]" title="정상 (<80)" />
+                      <div className="w-[30%] h-2 rounded-full bg-[#D98A0B]" title="경계 (80~89)" />
+                      <div className="w-[32%] h-2 rounded-full bg-[#E0533D]" title="주의 (>=90)" />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-1.5 px-12">
+                    <span>80</span>
+                    <span>90</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-0.5 px-3">
+                    <span>정상</span>
+                    <span>경계</span>
+                    <span>주의</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Numbers (120, 140) at bar boundaries */}
-              <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-2 px-14">
-                <span>120</span>
-                <span>140</span>
-              </div>
-
-              {/* Labels below bar: 정상, 주의, 위험 */}
-              <div className="flex justify-between text-[12px] font-medium text-[#8C9691] mt-1 px-4">
-                <span>{bpScaleLabels[0]}</span>
-                <span className="text-[#8C9691]">{bpScaleLabels[1]}</span>
-                <span>{bpScaleLabels[2]}</span>
-              </div>
-
-              {/* Legend: ● 지금, ○ 지난 기록 없음 */}
-              <div className="flex items-center justify-center gap-4 text-[12px] text-[#8C9691] mt-4 pb-1">
+              {/* Legend: ● 지금, ○ 이전 검진 / 지난 기록 없음 */}
+              <div className="flex items-center justify-center gap-4 text-[12px] text-[#8C9691] mt-3 pb-1">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#173B35]" />
                   <span className="font-bold text-[#173B35]">지금</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-white border border-[#8C9691]" />
-                  <span>지난 기록 없음</span>
+                  <span>{bpComparison?.hasPrevious && bpComparison.previousDate ? `이전 검진 (${bpComparison.previousDate})` : '지난 기록 없음'}</span>
                 </span>
               </div>
 
-              {/* S-02-03 Box 2: "AI 루루와 상담하기" */}
+              {/* Previous Checkup Comparison Box (기록 2건 이상 시 노출) */}
+              {bpComparison?.hasPrevious && (
+                <div className="mt-3.5 bg-[#F8FAF9] rounded-[12px] p-3 border border-[#E5EAE7] flex items-center justify-between text-[12px]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-[#173B35]">이전 검진 비교</span>
+                    {bpComparison.previousDate && (
+                      <span className="text-[#8C9691] text-[11px]">({bpComparison.previousDate})</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className={`font-bold ${bpComparison.isImprovement ? 'text-[#2E9E6B]' : bpComparison.diffDirection === 'same' ? 'text-[#5F6B66]' : 'text-[#D98A0B]'}`}>
+                      {bpComparison.diffText}
+                    </span>
+                    {bpComparison.diffDirection === 'up' && <span className="text-[#D98A0B]">▲</span>}
+                    {bpComparison.diffDirection === 'down' && <span className={bpComparison.isImprovement ? 'text-[#2E9E6B]' : 'text-[#D98A0B]'}>▼</span>}
+                  </div>
+                </div>
+              )}
+
+              {/* AI 루루와 상담하기 Button */}
               <button
                 type="button"
                 onClick={onChatbotClick || handleLandingChatbot}
@@ -600,7 +708,7 @@ export function SummaryCardView({
                 </svg>
               </button>
 
-              {/* S-02-03 Box 3: "병원 상담을 권장해요" */}
+              {/* Hospital Guidance Box */}
               {bpHospitalTitle && bpHospitalDesc && (
                 <div className="mt-3 bg-[#FCEBE8] rounded-[15px] p-4 border border-[#E0533D]/10">
                   <h4 className="text-[14px] font-bold text-[#E0533D] mb-1.5">{bpHospitalTitle}</h4>
@@ -613,9 +721,8 @@ export function SummaryCardView({
           )}
         </article>
 
-        {/* Card 2: 혈당 (주의/경계 시 기본모양: ~153px / S-02-03 기본 스프레드: 682px) */}
-        <article className="w-[346px] mx-auto mb-3 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] p-[18px] shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
-          {/* Top row */}
+        {/* Card 2: 혈당 */}
+        <article className="w-full max-w-[346px] mx-auto mb-3 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] p-[18px] shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-[18px] font-bold text-[#1A1A1A]">{glucoseName}</span>
@@ -634,7 +741,7 @@ export function SummaryCardView({
               <button
                 type="button"
                 onClick={() => toggleCard('glucose')}
-                className="text-[#8C9691] p-0.5 hover:text-[#1A1A1A] transition-colors"
+                className="text-[#8C9691] p-0.5 hover:text-[#1A1A1A] transition-colors cursor-pointer"
                 aria-label={`혈당 카드 ${expandedCards['glucose'] ? '접기' : '펼치기'}`}
               >
                 {expandedCards['glucose'] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -642,95 +749,125 @@ export function SummaryCardView({
             </div>
           </div>
 
-          {/* 주의/경계이거나 펼쳐졌을 때: Trend line */}
-          {(glucoseGrade !== 'NORMAL' || expandedCards['glucose']) && glucoseTrend && (
+          {/* Trend line */}
+          {glucoseTrend && (
             <div className={`mt-1 flex items-center gap-1 text-[13px] font-medium ${glucoseGrade === 'NORMAL' ? 'text-[#2E9E6B]' : glucoseGrade === 'CAUTION' && glucoseGradeLabel === '경계' ? 'text-[#D98A0B]' : 'text-[#B8402C]'}`}>
-              <span>▲</span>
+              <span>{glucoseComparison?.diffDirection === 'down' ? '▼' : '▲'}</span>
               <span>{glucoseTrend}</span>
             </div>
           )}
 
-          {/* Description */}
+          {/* Definition Description (G열) */}
           <p className="mt-1 text-[13px] text-[#5F6B66] leading-relaxed">
             {glucoseDesc}
           </p>
 
-          {/* 주의/경계이거나 펼쳐졌을 때: Bullet note pill box */}
-          {(glucoseGrade !== 'NORMAL' || expandedCards['glucose']) && glucoseBullet && (
+          {/* Warning Badge & Message (J열 노출함 시 K열 문구 표시) */}
+          {glucoseWarningDisplay && glucoseWarningMessage && (
             <div className={`mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-full ${
               glucoseGrade === 'NORMAL'
                 ? 'bg-[#EAF7EE] text-[#2E9E6B]'
-                : glucoseGrade === 'CAUTION' && glucoseGradeLabel === '경계'
+                : glucoseGradeLabel === '경계'
                 ? 'bg-[#FCF1DF] text-[#D98A0B]'
                 : 'bg-[#FCEBE8] text-[#B8402C]'
             }`}>
               <span className={`w-3.5 h-3.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold leading-none ${
                 glucoseGrade === 'NORMAL'
                   ? 'bg-[#2E9E6B]'
-                  : glucoseGrade === 'CAUTION' && glucoseGradeLabel === '경계'
+                  : glucoseGradeLabel === '경계'
                   ? 'bg-[#D98A0B]'
                   : 'bg-[#B8402C]'
               }`}>
                 {glucoseGrade === 'NORMAL' ? '✓' : '!'}
               </span>
-              <span>{glucoseBullet}</span>
+              <span>{glucoseWarningMessage}</span>
             </div>
           )}
 
-          {/* Visual Range Scale & Inner Boxes (스프레드 클릭 시 표시) */}
+          {/* Expanded State */}
           {expandedCards['glucose'] && (
-            <div className="mt-5 pt-2">
-              {/* Scale Marker & Bubble */}
+            <div className="mt-5 pt-2 border-t border-gray-100">
+              {/* Detailed Stage (I열) */}
+              <div className="flex items-center justify-between py-2 mb-2">
+                <span className="text-[12px] font-medium text-[#5F6B66]">상세 판정 단계</span>
+                <span className={`text-[12px] font-bold px-2.5 py-0.5 rounded-full ${getBadgeStyle(glucoseGrade)}`}>
+                  {glucoseDetailedStage}
+                </span>
+              </div>
+
+              {/* 5-segment Fasting Glucose Scale Bar */}
               <div className="relative pt-7 pb-1">
                 <div
                   className="absolute top-0 flex flex-col items-center -translate-x-1/2"
                   style={{ left: glucoseMarkerPos }}
                 >
                   <div className="bg-[#173B35] text-white text-[12px] font-bold px-3 py-0.5 rounded-full shadow-xs whitespace-nowrap">
-                    지금 {glucoseScaleValue}
+                    지금 {glucoseValue}
                   </div>
-                  {/* Triangular pointer */}
                   <svg width="8" height="4" viewBox="0 0 8 4" fill="none" className="-mt-px">
                     <path d="M0 0L4 4L8 0" fill="#173B35" />
                   </svg>
-                  {/* Center marker ring right on the bar */}
                   <div className="w-3.5 h-3.5 rounded-full bg-white border-2 border-[#173B35] z-10" />
                 </div>
 
-                {/* 3 Separate Horizontal Rounded Pill Bars */}
-                <div className="flex items-center gap-1.5 -mt-[11px]">
-                  <div className="flex-1 h-2 rounded-full bg-[#2E9E6B]" title="정상 구간" />
-                  <div className="w-[34%] h-2 rounded-full bg-[#D98A0B]" title="경계 구간" />
-                  <div className="w-[28%] h-2 rounded-full bg-[#E0533D]" title="주의 구간" />
+                {/* 5 Separate Horizontal Rounded Pill Bars */}
+                <div className="flex items-center gap-1 -mt-[11px]">
+                  <div className="w-[14%] h-2 rounded-full bg-[#E0533D]" title="저혈당(주의, <54)" />
+                  <div className="w-[18%] h-2 rounded-full bg-[#D98A0B]" title="저혈당(경계, 54~69)" />
+                  <div className="flex-1 h-2 rounded-full bg-[#2E9E6B]" title="정상 (70~99)" />
+                  <div className="w-[18%] h-2 rounded-full bg-[#D98A0B]" title="공복혈당장애(경계, 100~125)" />
+                  <div className="w-[16%] h-2 rounded-full bg-[#E0533D]" title="당뇨의심(주의, >=126)" />
                 </div>
               </div>
 
-              {/* Numbers (100, 126) at bar boundaries */}
-              <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-2 px-14">
+              {/* Numbers (54, 70, 100, 126) at bar boundaries */}
+              <div className="flex justify-between text-[10px] font-medium text-[#8C9691] mt-2 px-3">
+                <span>54</span>
+                <span>70</span>
                 <span>100</span>
                 <span>126</span>
               </div>
 
-              {/* Labels below bar: 정상, 경계, 주의 */}
-              <div className="flex justify-between text-[12px] font-medium text-[#8C9691] mt-1 px-4">
-                <span>{glucoseScaleLabels[0]}</span>
-                <span className="text-[#8C9691]">{glucoseScaleLabels[1]}</span>
-                <span>{glucoseScaleLabels[2]}</span>
+              {/* Labels below bar: 낮음, 정상, 전단계, 주의 */}
+              <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-0.5 px-2">
+                <span className="w-12 text-left">낮음</span>
+                <span className="text-center">정상</span>
+                <span className="text-center">전단계</span>
+                <span className="w-12 text-right">주의</span>
               </div>
 
-              {/* Legend: ● 지금, ○ 지난 기록 없음 */}
-              <div className="flex items-center justify-center gap-4 text-[12px] text-[#8C9691] mt-4 pb-1">
+              {/* Legend: ● 지금, ○ 이전 검진 / 지난 기록 없음 */}
+              <div className="flex items-center justify-center gap-4 text-[12px] text-[#8C9691] mt-3 pb-1">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#173B35]" />
                   <span className="font-bold text-[#173B35]">지금</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-white border border-[#8C9691]" />
-                  <span>지난 기록 없음</span>
+                  <span>{glucoseComparison?.hasPrevious && glucoseComparison.previousDate ? `이전 검진 (${glucoseComparison.previousDate})` : '지난 기록 없음'}</span>
                 </span>
               </div>
 
-              {/* S-02-03 Box 2: "AI 루루와 상담하기" Button */}
+              {/* Previous Checkup Comparison Box */}
+              {glucoseComparison?.hasPrevious && (
+                <div className="mt-3.5 bg-[#F8FAF9] rounded-[12px] p-3 border border-[#E5EAE7] flex items-center justify-between text-[12px]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-[#173B35]">이전 검진 비교</span>
+                    {glucoseComparison.previousDate && (
+                      <span className="text-[#8C9691] text-[11px]">({glucoseComparison.previousDate})</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className={`font-bold ${glucoseComparison.isImprovement ? 'text-[#2E9E6B]' : glucoseComparison.diffDirection === 'same' ? 'text-[#5F6B66]' : 'text-[#D98A0B]'}`}>
+                      {glucoseComparison.diffText}
+                    </span>
+                    {glucoseComparison.diffDirection === 'up' && <span className="text-[#D98A0B]">▲</span>}
+                    {glucoseComparison.diffDirection === 'down' && <span className={glucoseComparison.isImprovement ? 'text-[#2E9E6B]' : 'text-[#D98A0B]'}>▼</span>}
+                  </div>
+                </div>
+              )}
+
+              {/* AI 루루와 상담하기 Button */}
               <button
                 type="button"
                 onClick={onChatbotClick || handleLandingChatbot}
@@ -745,7 +882,7 @@ export function SummaryCardView({
                 </svg>
               </button>
 
-              {/* S-02-03 Box 3: "병원 상담을 권장해요" */}
+              {/* Hospital Guidance Box */}
               {glucoseHospitalTitle && glucoseHospitalDesc && (
                 <div className="mt-3 bg-[#FCEBE8] rounded-[15px] p-4 border border-[#E0533D]/10">
                   <h4 className="text-[14px] font-bold text-[#E0533D] mb-1.5">{glucoseHospitalTitle}</h4>
@@ -758,8 +895,8 @@ export function SummaryCardView({
           )}
         </article>
 
-        {/* Card 3: 총콜레스테롤 (정상 시 기본모양: ~94px / 스프레드 클릭 시 상세 표시) */}
-        <article className="w-[346px] mx-auto mb-3 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] p-[18px] shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
+        {/* Card 3: 총콜레스테롤 */}
+        <article className="w-full max-w-[346px] mx-auto mb-3 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] p-[18px] shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-[18px] font-bold text-[#1A1A1A]">{cholName}</span>
@@ -778,60 +915,75 @@ export function SummaryCardView({
               <button
                 type="button"
                 onClick={() => toggleCard('cholesterol')}
-                className="text-[#8C9691] p-0.5 hover:text-[#1A1A1A] transition-colors"
-                aria-label={`콜레스테롤 카드 ${expandedCards['cholesterol'] ? '접기' : '펼치기'}`}
+                className="text-[#8C9691] p-0.5 hover:text-[#1A1A1A] transition-colors cursor-pointer"
+                aria-label={`총콜레스테롤 카드 ${expandedCards['cholesterol'] ? '접기' : '펼치기'}`}
               >
                 {expandedCards['cholesterol'] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          {/* 정상일 때는 접힘 상태에서 숨김, 펼쳐지거나 주의/경계일 때만 표시 */}
-          {(cholGrade !== 'NORMAL' || expandedCards['cholesterol']) && cholTrend && (
+          {/* Trend line */}
+          {cholTrend && (
             <div className={`mt-1 flex items-center gap-1 text-[13px] font-medium ${cholGrade === 'NORMAL' ? 'text-[#2E9E6B]' : cholGrade === 'CAUTION' && cholGradeLabel === '경계' ? 'text-[#D98A0B]' : 'text-[#B8402C]'}`}>
-              <span>▲</span>
+              <span>{cholComparison?.diffDirection === 'down' ? '▼' : '▲'}</span>
               <span>{cholTrend}</span>
             </div>
           )}
 
-          {/* Description (기본모양 및 펼침 공통) */}
+          {/* Definition Description (G열) */}
           <p className="mt-1 text-[13px] text-[#5F6B66] leading-relaxed">
             {cholDesc}
           </p>
 
-          {/* 정상일 때는 접힘 상태에서 숨김, 펼쳐지거나 주의/경계일 때만 표시 */}
-          {(cholGrade !== 'NORMAL' || expandedCards['cholesterol']) && cholBullet && (
+          {/* Warning Badge & Message (J열 노출함 시 K열 문구 표시) */}
+          {cholWarningDisplay && cholWarningMessage && (
             <div className={`mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-full ${
               cholGrade === 'NORMAL'
                 ? 'bg-[#EAF7EE] text-[#2E9E6B]'
-                : cholGrade === 'CAUTION' && cholGradeLabel === '경계'
+                : cholGradeLabel === '경계'
                 ? 'bg-[#FCF1DF] text-[#D98A0B]'
                 : 'bg-[#FCEBE8] text-[#B8402C]'
             }`}>
               <span className={`w-3.5 h-3.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold leading-none ${
                 cholGrade === 'NORMAL'
                   ? 'bg-[#2E9E6B]'
-                  : cholGrade === 'CAUTION' && cholGradeLabel === '경계'
+                  : cholGradeLabel === '경계'
                   ? 'bg-[#D98A0B]'
                   : 'bg-[#B8402C]'
               }`}>
                 {cholGrade === 'NORMAL' ? '✓' : '!'}
               </span>
-              <span>{cholBullet}</span>
+              <span>{cholWarningMessage}</span>
             </div>
           )}
 
-          {/* 스프레드 클릭 시 상세 표시 */}
+          {/* Substitute Note if current is missing and previous used */}
+          {cholComparison?.isSubstituteNotice && cholComparison.substituteNote && (
+            <div className="mt-2 text-[11px] text-[#8C9691] px-1 bg-[#F9FAFB] rounded-[8px] p-2 border border-gray-100">
+              {cholComparison.substituteNote}
+            </div>
+          )}
+
+          {/* Expanded State */}
           {expandedCards['cholesterol'] && (
-            <div className="mt-5 pt-2">
-              {/* Scale Marker & Bubble */}
+            <div className="mt-5 pt-2 border-t border-gray-100">
+              {/* Detailed Stage (I열) */}
+              <div className="flex items-center justify-between py-2 mb-2">
+                <span className="text-[12px] font-medium text-[#5F6B66]">상세 판정 단계</span>
+                <span className={`text-[12px] font-bold px-2.5 py-0.5 rounded-full ${getBadgeStyle(cholGrade)}`}>
+                  {cholDetailedStage}
+                </span>
+              </div>
+
+              {/* 3-segment Cholesterol Scale Bar */}
               <div className="relative pt-7 pb-1">
                 <div
                   className="absolute top-0 flex flex-col items-center -translate-x-1/2"
                   style={{ left: cholMarkerPos }}
                 >
                   <div className="bg-[#173B35] text-white text-[12px] font-bold px-3 py-0.5 rounded-full shadow-xs whitespace-nowrap">
-                    지금 {cholScaleValue}
+                    지금 {cholValue}
                   </div>
                   <svg width="8" height="4" viewBox="0 0 8 4" fill="none" className="-mt-px">
                     <path d="M0 0L4 4L8 0" fill="#173B35" />
@@ -841,9 +993,9 @@ export function SummaryCardView({
 
                 {/* 3 Separate Horizontal Rounded Pill Bars */}
                 <div className="flex items-center gap-1.5 -mt-[11px]">
-                  <div className="w-[42%] h-2 rounded-full bg-[#2E9E6B]" title="정상 구간" />
-                  <div className="w-[30%] h-2 rounded-full bg-[#D98A0B]" title="경계 구간" />
-                  <div className="w-[28%] h-2 rounded-full bg-[#E0533D]" title="위험 구간" />
+                  <div className="w-[42%] h-2 rounded-full bg-[#2E9E6B]" title="정상 구간 (<200)" />
+                  <div className="w-[30%] h-2 rounded-full bg-[#D98A0B]" title="경계 구간 (200~239)" />
+                  <div className="w-[28%] h-2 rounded-full bg-[#E0533D]" title="주의 구간 (>=240)" />
                 </div>
               </div>
 
@@ -853,26 +1005,45 @@ export function SummaryCardView({
                 <span>240</span>
               </div>
 
-              {/* Labels below bar: 정상, 경계, 위험 */}
+              {/* Labels below bar: 정상, 경계, 주의 */}
               <div className="flex justify-between text-[12px] font-medium text-[#8C9691] mt-1 px-4">
-                <span>{cholScaleLabels[0]}</span>
-                <span className="text-[#8C9691]">{cholScaleLabels[1]}</span>
-                <span>{cholScaleLabels[2]}</span>
+                <span>정상</span>
+                <span className="text-[#8C9691]">경계</span>
+                <span>주의</span>
               </div>
 
-              {/* Legend: ● 지금, ○ 지난 기록 없음 */}
-              <div className="flex items-center justify-center gap-4 text-[12px] text-[#8C9691] mt-4 pb-1">
+              {/* Legend: ● 지금, ○ 이전 검진 / 지난 기록 없음 */}
+              <div className="flex items-center justify-center gap-4 text-[12px] text-[#8C9691] mt-3 pb-1">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#173B35]" />
                   <span className="font-bold text-[#173B35]">지금</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-white border border-[#8C9691]" />
-                  <span>지난 기록 없음</span>
+                  <span>{cholComparison?.hasPrevious && cholComparison.previousDate ? `이전 검진 (${cholComparison.previousDate})` : '지난 기록 없음'}</span>
                 </span>
               </div>
 
-              {/* S-02-03 Box 2: "AI 루루와 상담하기" */}
+              {/* Previous Checkup Comparison Box */}
+              {cholComparison?.hasPrevious && (
+                <div className="mt-3.5 bg-[#F8FAF9] rounded-[12px] p-3 border border-[#E5EAE7] flex items-center justify-between text-[12px]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-[#173B35]">이전 검진 비교</span>
+                    {cholComparison.previousDate && (
+                      <span className="text-[#8C9691] text-[11px]">({cholComparison.previousDate})</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className={`font-bold ${cholComparison.isImprovement ? 'text-[#2E9E6B]' : cholComparison.diffDirection === 'same' ? 'text-[#5F6B66]' : 'text-[#D98A0B]'}`}>
+                      {cholComparison.diffText}
+                    </span>
+                    {cholComparison.diffDirection === 'up' && <span className="text-[#D98A0B]">▲</span>}
+                    {cholComparison.diffDirection === 'down' && <span className={cholComparison.isImprovement ? 'text-[#2E9E6B]' : 'text-[#D98A0B]'}>▼</span>}
+                  </div>
+                </div>
+              )}
+
+              {/* AI 루루와 상담하기 Button */}
               <button
                 type="button"
                 onClick={onChatbotClick || handleLandingChatbot}
@@ -887,7 +1058,7 @@ export function SummaryCardView({
                 </svg>
               </button>
 
-              {/* S-02-03 Box 3: "병원 상담을 권장해요" (주의/경계 시) */}
+              {/* Hospital Guidance Box */}
               {cholHospitalTitle && cholHospitalDesc && (
                 <div className="mt-3 bg-[#FCEBE8] rounded-[15px] p-4 border border-[#E0533D]/10">
                   <h4 className="text-[14px] font-bold text-[#E0533D] mb-1.5">{cholHospitalTitle}</h4>
@@ -947,32 +1118,38 @@ export function SummaryCardView({
 
             {/* List */}
             {!loadingDetail && !detailError && visibleDetailItems && (
-              <div className="divide-y divide-[#E9EEEB]">
-                {visibleDetailItems.map((item, idx) => {
-                  const isAbnormal = isDetailItemAbnormal(item);
-                  const isUnavailable = isDetailItemUnavailable(item);
-                  const badgeLabel = isAbnormal ? '비정상' : isUnavailable ? '판정불가' : '정상';
-                  const badgeClass = isAbnormal
-                    ? 'bg-[#FCEBE8] text-[#B8402C]'
-                    : isUnavailable
-                    ? 'bg-gray-100 text-[#8C9691]'
-                    : 'bg-[#EAF5EF] text-[#156D56]';
+              visibleDetailItems.length > 0 ? (
+                <div className="divide-y divide-[#E9EEEB]">
+                  {visibleDetailItems.map((item, idx) => {
+                    const isAbnormal = isDetailItemAbnormal(item);
+                    const isUnavailable = isDetailItemUnavailable(item);
+                    const badgeLabel = isAbnormal ? '비정상' : isUnavailable ? '판정불가' : '정상';
+                    const badgeClass = isAbnormal
+                      ? 'bg-[#FCEBE8] text-[#B8402C]'
+                      : isUnavailable
+                      ? 'bg-gray-100 text-[#8C9691]'
+                      : 'bg-[#EAF5EF] text-[#156D56]';
 
-                  return (
-                    <div key={idx} className="py-3.5 flex items-center justify-between text-[14px]">
-                      <span className="text-[#1A1A1A] font-medium">{item.name}</span>
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-[#1A1A1A] font-bold text-[15px]">
-                          {item.value} {item.unit}
-                        </span>
-                        <span className={`w-12 h-5 rounded-full text-[11px] font-bold ${badgeClass} flex items-center justify-center`}>
-                          {badgeLabel}
-                        </span>
+                    return (
+                      <div key={idx} className="py-3.5 flex items-center justify-between text-[14px]">
+                        <span className="text-[#1A1A1A] font-medium">{item.name}</span>
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-[#1A1A1A] font-bold text-[15px]">
+                            {item.value} {item.unit}
+                          </span>
+                          <span className={`w-12 h-5 rounded-full text-[11px] font-bold ${badgeClass} flex items-center justify-center`}>
+                            {badgeLabel}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-[13px] text-[#8C9691]">
+                  조회된 세부 검진 항목이 없습니다.
+                </div>
+              )
             )}
           </div>
         )}

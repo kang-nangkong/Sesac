@@ -157,8 +157,8 @@ function getIndicatorGradeLevel(item: IndicatorEvaluationInput): {
   // 공복혈당(glucose) 판정
   if (item.key === 'glucose') {
     if (item.value != null) {
-      if (item.value >= 126) return { level: 2, isMissing: false }; // 주의
-      if (item.value >= 100) return { level: 1, isMissing: false }; // 경계
+      if (item.value >= 126 || item.value < 54) return { level: 2, isMissing: false }; // 주의
+      if (item.value >= 100 || item.value < 70) return { level: 1, isMissing: false }; // 경계
       return { level: 0, isMissing: false }; // 정상
     }
     if (grade === 'DANGER' || label === '주의') return { level: 2, isMissing: false };

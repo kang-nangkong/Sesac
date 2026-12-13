@@ -41,11 +41,13 @@ test('S-02-03: 주의 항목 있음 - 주의 항목 우선 노출 및 라벨 부
 
   // Check attached labels
   const bp = result.indicators.find((i) => i.key === 'bp');
-  assert.equal(bp.gradeLabel, '주의');
+  assert.equal(bp.gradeLabel, '경계'); // T02-02: 130~139 or 80~89 -> 정상B(경계)
+  assert.equal(bp.detailedStage, '정상B(경계)');
   assert.equal(bp.unit, 'mmHg');
 
   const glucose = result.indicators.find((i) => i.key === 'glucose');
-  assert.equal(glucose.gradeLabel, '경계');
+  assert.equal(glucose.gradeLabel, '경계'); // T06-01: 100~125 -> 공복혈당장애 범위
+  assert.equal(glucose.detailedStage, '공복혈당장애 범위');
   assert.equal(glucose.unit, 'mg/dL');
 
   const chol = result.indicators.find((i) => i.key === 'cholesterol');

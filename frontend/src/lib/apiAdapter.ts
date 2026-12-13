@@ -41,6 +41,7 @@ export interface FlaskHealthRecordResponse {
   user_id?: string;
   is_empty_result?: boolean;
   record?: FlaskCheckupRecord | null;
+  previous_record?: FlaskCheckupRecord | null;
   synced_at?: string;
 }
 
@@ -65,7 +66,8 @@ export interface FlaskAuthMeResponse {
  */
 export function convertFlaskRecordToSummary(
   record: FlaskCheckupRecord | null | undefined,
-  fallbackDate?: string
+  fallbackDate?: string,
+  previousRecord?: FlaskCheckupRecord | null
 ): SummaryCardData {
   if (!record) {
     return evaluateIndicators({
@@ -82,6 +84,14 @@ export function convertFlaskRecordToSummary(
   const rawDate = record.checkup_date || fallbackDate || '';
   const formattedDate = rawDate.replace(/-/g, '.');
 
+  const prevParsed = previousRecord ? {
+    checkupDate: previousRecord.checkup_date,
+    bpSystolic: previousRecord.systolic,
+    bpDiastolic: previousRecord.diastolic,
+    fastingGlucose: previousRecord.fasting_blood_glucose,
+    totalChol: previousRecord.total_cholesterol,
+  } : null;
+
   return evaluateIndicators({
     bpSystolic: record.systolic ?? null,
     bpDiastolic: record.diastolic ?? null,
@@ -90,6 +100,7 @@ export function convertFlaskRecordToSummary(
     checkupDate: formattedDate || '최근 검진일',
     orgName: record.organization_name || '국민건강보험공단 지정검진기관',
     evaluation: record.evaluations?.overall || null,
+    previousRecord: prevParsed,
   });
 }
 
