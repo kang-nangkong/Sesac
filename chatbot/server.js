@@ -19,6 +19,7 @@ const path = require('path');
 const ROOT = __dirname;
 
 const PORT = Number(process.env.PORT) || 8080;
+const HOST = process.env.HARU_HOST || (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
 const AGENT_ENGINE = (process.env.HARU_AGENT_ENGINE || '').trim();
 // 로컬에서 HARU_AGENT_ENGINE 을 안 넣으면 /api/chat 을 배포된 Cloud Run 서버로 그대로 넘긴다.
 // (로컬 gcloud 계정 토큰으로 에이전트를 직접 부르면 에이전트가 지식 파일을 못 읽어 401 이 남)
@@ -245,4 +246,4 @@ http.createServer((req, res) => {
   if (req.url === '/healthz') return send(res, 200, { ok: true });
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   serveStatic(req, res);
-}).listen(PORT, () => console.log(`HARU listening on :${PORT}${CHAT_UPSTREAM ? ` (챗봇 답변은 ${CHAT_UPSTREAM} 로 넘김)` : ""}`));
+}).listen(PORT, HOST, () => console.log(`HARU listening on ${HOST}:${PORT}${CHAT_UPSTREAM ? ` (챗봇 답변은 ${CHAT_UPSTREAM} 로 넘김)` : ""}`));

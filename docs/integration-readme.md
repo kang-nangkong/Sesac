@@ -25,7 +25,7 @@ node server.js
 ```sh
 cd frontend
 npm ci
-npm run dev -- --hostname 127.0.0.1 --port 3000
+BACKEND_INTERNAL_URL=http://127.0.0.1:5001 npm run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
 모든 화면에서 같은 호스트명(`127.0.0.1` 또는 `localhost`)을 사용한다. 로그인 `:5001`, 건강요약 `:3000/summary`, 챗봇 `:3000/chat/`. 필요하면 `frontend/.env.example`을 참고해 프록시 목적지를 설정한다. 개발용 건강검진 데이터만 사용한다.

@@ -68,9 +68,10 @@ export default function SummaryPage() {
       const authData: FlaskAuthMeResponse = await res.json();
 
       if (!authData.authenticated || !authData.user) {
-        setSummaryError('본인인증이 필요하거나 세션이 만료되었습니다.');
-        setSummaryData(null);
-        setDetailItems(null);
+        const loginUrl = process.env.NEXT_PUBLIC_INTRO_URL ||
+          (['localhost', '127.0.0.1'].includes(window.location.hostname)
+            ? `http://${window.location.hostname}:5001/` : '/');
+        window.location.replace(loginUrl);
         return;
       }
 
