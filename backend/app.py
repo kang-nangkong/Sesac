@@ -7,6 +7,7 @@ from flask import Flask, render_template, request, jsonify, redirect, url_for, s
 from backend.config import Config
 from backend.service import HaruService
 from backend.storage import Storage
+from backend.candiy_adapter import CandiyError
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.config["SECRET_KEY"] = Config.SECRET_KEY
@@ -102,6 +103,16 @@ def cancel_registration(reg_id):
     service.cancel_registration(reg_id)
     return jsonify({"success": True, "message": "가입 진행 정보가 안전하게 파기되었습니다."})
 
+@app.route("/api/registration/<reg_id>/agreements", methods=["POST"])
+def update_registration_agreements(reg_id):
+    """가입 진행 중 검진 정보 동의를 추가한다."""
+    data = request.get_json() or {}
+    try:
+        result = service.update_agreements(reg_id, data.get("agreements", []))
+        return jsonify({"success": True, **result})
+    except ValueError as error:
+        return jsonify({"success": False, "error_message": str(error)}), 400
+
 # ---------------- Separate Identity Verification & Adult Check ----------------
 @app.route("/api/registration/<reg_id>/verify-identity", methods=["POST"])
 def verify_identity(reg_id):
@@ -130,6 +141,8 @@ def candiy_first_request(reg_id):
             phone_no=phone_no
         )
         return jsonify(res)
+    except CandiyError as e:
+        return jsonify({"success": False, "error_code": e.code, "error_message": e.message, "retryable": e.retryable}), 400
     except Exception as e:
         return jsonify({"success": False, "error_message": str(e)}), 400
 
@@ -159,6 +172,8 @@ def retry_save(reg_id):
     """저장 실패 시 안전한 재시도"""
     try:
         res = service.retry_save(reg_id)
+        if res.get("success") and res.get("user_id"):
+            session["user_id"] = res["user_id"]
         return jsonify(res)
     except Exception as e:
         return jsonify({"success": False, "error_message": str(e)}), 400
@@ -166,8 +181,8 @@ def retry_save(reg_id):
 # ---------------- User Health Data & Session ----------------
 @app.route("/api/auth/me", methods=["GET"])
 def get_current_user():
-    """현재 세션 사용자 조회 (세션 또는 X-User-ID 헤더/쿼리)"""
-    user_id = session.get("user_id") or request.headers.get("X-User-ID") or request.args.get("user_id")
+    """로그인 세션의 사용자만 조회한다."""
+    user_id = session.get("user_id")
     if not user_id:
         return jsonify({"authenticated": False, "user": None}), 200
 
@@ -192,6 +207,8 @@ def logout():
 @app.route("/api/user/<user_id>/checkup", methods=["GET"])
 def get_user_checkup(user_id):
     """정상 회원의 저장된 건강검진 결과 조회"""
+    if session.get("user_id") != user_id:
+        return jsonify({"success": False, "error_message": "로그인이 필요합니다."}), 401
     user = Storage.get_user_by_id(user_id)
     if not user:
         return jsonify({"success": False, "error_message": "회원을 찾을 수 없습니다."}), 404
@@ -206,6 +223,8 @@ def get_user_checkup(user_id):
 @app.route("/api/user/<user_id>/ai-consent", methods=["POST"])
 def consent_ai_personalization(user_id):
     """챗봇 첫 진입 시 [선택] AI 맞춤 답변 동의 처리"""
+    if session.get("user_id") != user_id:
+        return jsonify({"success": False, "error_message": "로그인이 필요합니다."}), 401
     user = Storage.get_user_by_id(user_id)
     if not user:
         return jsonify({"success": False, "error_message": "회원을 찾을 수 없습니다."}), 404
@@ -236,10 +255,7 @@ def dev_reset_single_user():
         }), 403
 
     # 2. 현재 로그인된 사용자 식별 (세션 우선, 프록시 헤더/바디 보조)
-    user_id = session.get("user_id") or request.headers.get("X-User-ID")
-    if not user_id:
-        req_data = request.get_json(silent=True) or {}
-        user_id = req_data.get("user_id") or request.args.get("user_id")
+    user_id = session.get("user_id")
 
     if not user_id:
         return jsonify({

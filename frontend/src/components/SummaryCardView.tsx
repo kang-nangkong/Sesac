@@ -32,7 +32,7 @@ export interface DetailItem {
 
 export const HARU_CHATBOT_URL =
   process.env.NEXT_PUBLIC_CHATBOT_URL ||
-  'https://haru-chatbot-112217150599.asia-northeast3.run.app/';
+  '/chat/';
 
 export function handleLandingChatbot() {
   if (typeof window !== 'undefined') {

@@ -26,6 +26,7 @@ class AgreementType(str, Enum):
     CHECKUP_COLLECTION = "CHECKUP_COLLECTION"  # 건강검진 정보 수집·이용 (필수)
     PRIVACY_POLICY = "PRIVACY_POLICY"          # 개인정보 처리 안내 (고지)
     AI_PERSONALIZATION = "AI_PERSONALIZATION"  # AI 맞춤 답변 (선택 - 가입 후 챗봇 진입 시)
+    AI_CHATBOT_PRIVACY = "AI_CHATBOT_PRIVACY"  # AI 챗봇 이용 개인정보 동의
 
 def generate_uuid() -> str:
     return str(uuid.uuid4())

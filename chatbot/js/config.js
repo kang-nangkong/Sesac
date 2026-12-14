@@ -14,6 +14,7 @@ window.HARU_CONFIG = {
 
   // 에이전트 엔드포인트 (server.js 의 /api/chat)
   agentEndpoint: '/api/chat',
+  integratedMode: location.pathname.startsWith('/chat/'),
   agentTimeoutMs: 100000,
 
   // 테스트 기본 유저 (js/mock-users.js 의 userId). 화면에서 바꾸면 기기에 기억된다.

@@ -273,7 +273,7 @@ ${checkupContext}
         // 검진 활용 동의 시에만 검진 데이터를 함께 보냄 (서버가 프롬프트를 만든다)
         body: JSON.stringify(Object.assign({}, req, {
           context: Object.assign({}, req.context,
-            req.context && req.context.useCheckup && cfg.user ? { checkupData: cfg.user.checkupData } : {})
+            !cfg.integratedMode && req.context && req.context.useCheckup && cfg.user ? { checkupData: cfg.user.checkupData } : {})
         })),
         signal: ctrl.signal
       });

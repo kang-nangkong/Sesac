@@ -433,3 +433,29 @@ class HaruService:
     def cancel_registration(self, registration_id: str):
         """가입 중단 또는 처음부터 다시 하기 (불필요한 임시 정보 파기)"""
         Storage.delete_pending(registration_id)
+
+    def update_agreements(self, reg_id: str, new_agreements: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """유효한 가입 진행 계정에 추가 동의를 중복 없이 기록한다."""
+        pending = Storage.get_pending_by_id(reg_id)
+        if not pending or pending.get("current_status") in ("COMPLETED", "CANCELLED", "EXPIRED"):
+            raise ValueError("유효한 가입 진행 계정을 찾을 수 없습니다.")
+        if datetime.now(timezone.utc) > datetime.fromisoformat(pending["expires_at"]):
+            raise ValueError("가입 유효시간이 만료되었습니다.")
+        if not isinstance(new_agreements, list):
+            raise ValueError("동의 항목 형식이 올바르지 않습니다.")
+        allowed = {item.value for item in AgreementType}
+        existing = {ag["type"]: ag for ag in pending.get("agreements", [])}
+        for agreement in new_agreements:
+            if not isinstance(agreement, dict) or agreement.get("type") not in allowed:
+                raise ValueError("알 수 없는 동의 항목입니다.")
+            kind = agreement["type"]
+            if kind not in existing:
+                existing[kind] = {
+                    "type": kind,
+                    "version": agreement.get("version", "2026.12.01"),
+                    "agreed_at": current_iso(),
+                    "is_valid": True,
+                }
+        pending["agreements"] = list(existing.values())
+        Storage.save_pending(pending)
+        return {"agreements": pending["agreements"]}

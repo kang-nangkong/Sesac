@@ -31,6 +31,13 @@ def test_api_full_http_flow(client):
     assert data["action"] == "NEW_PENDING_CREATED"
     reg_id = data["registration_id"]
 
+    # 가입 약관을 추가해도 중복 동의가 생기지 않는다.
+    additional = {"agreements": [{"type": "CHECKUP_COLLECTION", "version": "2026.12.01"}]}
+    first = client.post(f"/api/registration/{reg_id}/agreements", json=additional)
+    second = client.post(f"/api/registration/{reg_id}/agreements", json=additional)
+    assert first.status_code == second.status_code == 200
+    assert [ag["type"] for ag in second.get_json()["agreements"]].count("CHECKUP_COLLECTION") == 1
+
     # 2. 상태 조회
     status_res = client.get(f"/api/registration/{reg_id}/status")
     assert status_res.status_code == 200
@@ -78,6 +85,13 @@ def test_api_full_http_flow(client):
     ai_res = client.post(f"/api/user/{user_id}/ai-consent", json={"agreed": True})
     assert ai_res.status_code == 200
     assert ai_res.get_json()["ai_personalization_agreed"] is True
+
+    # 로그아웃 후 회원 ID를 URL/헤더에 붙여도 타인의 검진과 동의를 열 수 없다.
+    client.post("/api/auth/logout")
+    probe = client.get(f"/api/auth/me?user_id={user_id}", headers={"X-User-ID": user_id})
+    assert probe.get_json()["authenticated"] is False
+    assert client.get(f"/api/user/{user_id}/checkup").status_code == 401
+    assert client.post(f"/api/user/{user_id}/ai-consent", json={"agreed": False}).status_code == 401
 
     # 8. 기존 회원 재로그인 -> 로그인 즉시 처리 (재인증 없음)
     login_again = client.post("/api/auth/social-login", json={

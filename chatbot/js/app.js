@@ -34,6 +34,7 @@
 
   /* ---------- 테스트 유저 ---------- */
   function applyUser(id) {
+    if (cfg.integratedMode && cfg.user) return;
     const u = USERS.find((x) => x.userId === id) || USERS.find((x) => x.userId === cfg.defaultMockUserId) || USERS[0];
     const c = u && u.checkup;
     cfg.user = {
@@ -77,6 +78,7 @@
   function leave() {
     // iOS/앱 웹뷰에 붙일 때: window.HaruBridge.close() 를 앱이 주입하면 그걸 호출
     if (window.HaruBridge && typeof window.HaruBridge.close === 'function') return window.HaruBridge.close();
+    if (cfg.integratedMode) { window.location.href = '/summary'; return; }
     toast('앱에서는 이전 화면으로 돌아가요');
   }
 
@@ -121,7 +123,11 @@
     consentBox.focus({ preventScroll: true });
   }
   function closeSheet() { sheet.hidden = true; }
-  function syncConsentBtn() { consentGo.disabled = sheetMode === 'onboarding' && !consentBox.checked; }
+  function syncConsentBtn() {
+    consentGo.disabled = false;
+    consentGo.textContent = sheetMode === 'settings'
+      ? '저장하기' : (consentBox.checked ? '동의하고 시작하기' : '일반 건강정보로 시작하기');
+  }
   consentBox.addEventListener('change', syncConsentBtn);
 
   /* ---------- 대화 ---------- */
@@ -227,7 +233,20 @@
     'terms-close'() {
       $('#screen-terms').hidden = true; $('.chev').focus({ preventScroll: true });
     },
-    'consent-agree'() {
+    async 'consent-agree'() {
+      if (cfg.integratedMode) {
+        try {
+          const res = await fetch(`/api/user/${encodeURIComponent(cfg.user.userId)}/ai-consent`, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ agreed: consentBox.checked }),
+          });
+          if (!res.ok || !(await res.json()).success) throw new Error('consent failed');
+        } catch {
+          toast('동의 상태를 저장하지 못했어요. 다시 시도해 주세요.');
+          return;
+        }
+      }
       up().consentDone = true; up().useCheckup = consentBox.checked; store.save(prefs);
       closeSheet(); renderModeChip(); renderSuggestions();
       if (sheetMode === 'onboarding') show('chat');
@@ -260,5 +279,41 @@
   demoSel.addEventListener('change', (e) => switchUser(e.target.value));
   $('#demo-fail').addEventListener('change', (e) => window.HaruAgent._setFailNext(e.target.checked));
 
-  boot();
+  if (cfg.integratedMode) {
+    $('#demo').hidden = true;
+    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then((response) => response.json())
+      .then((auth) => {
+        if (!auth.authenticated || !auth.user) throw new Error('login required');
+        const record = auth.health_record?.is_empty_result ? null : auth.health_record?.record;
+        const fields = [
+          ['수축기 혈압', 'systolic', 'mmHg'], ['이완기 혈압', 'diastolic', 'mmHg'],
+          ['공복혈당', 'fasting_blood_glucose', 'mg/dL'],
+          ['총콜레스테롤', 'total_cholesterol', 'mg/dL'],
+        ];
+        cfg.user = {
+          userId: auth.user.user_id,
+          hasCheckup: !!record,
+          latestCheckupDate: record?.checkup_date || null,
+          checkupData: record ? {
+            date: record.checkup_date,
+            overallJudgement: record.evaluations?.overall || '판정 정보 없음',
+            items: fields.filter(([, key]) => record[key] != null).map(([name, key, unit]) => ({
+              name, label: name, value: record[key], unit, status: '검진 수치',
+            })),
+          } : null,
+        };
+        if (auth.user.ai_personalization_agreed) {
+          up().consentDone = true;
+          up().useCheckup = true;
+        } else {
+          up().useCheckup = false;
+        }
+        store.save(prefs);
+        boot();
+      })
+      .catch(() => { window.location.href = `http://${window.location.hostname}:5001/`; });
+  } else {
+    boot();
+  }
 }
