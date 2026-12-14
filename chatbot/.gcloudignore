@@ -1,0 +1,6 @@
+.gcloudignore
+.env.txt
+.env*
+.DS_Store
+_legacy/
+README.md

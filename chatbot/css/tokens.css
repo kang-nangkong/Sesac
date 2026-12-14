@@ -1,0 +1,53 @@
+/* HARU 디자인 토큰 — SVG 시안(S-04-02 ~ S-04-08)에서 추출.
+   iOS 이전 시 Color/Font 에셋으로 그대로 옮길 수 있게 이름을 맞춰 둠. */
+:root {
+  color-scheme: light;
+
+  /* 배경 */
+  --bg: #F2F4F6;
+  --surface: #FFFFFF;
+  --surface-soft: #F4F6F5;
+  --hero-top: #7EDCF1;
+  --hero-bottom: rgba(157, 126, 241, 0);
+
+  /* 텍스트 */
+  --ink-strong: #173B35;   /* 큰 제목 */
+  --ink: #1A1A1A;
+  --ink-body: #2E2E2E;
+  --ink-sub: #5F6B66;
+  --ink-mute: #7A7A7A;
+  --ink-faint: #8C8B93;
+
+  /* 브랜드 */
+  --green: #2E9E62;        /* 사용자 말풍선, 정상 */
+  --green-deep: #1E5C47;
+  --green-ico: #156D56;
+  --green-tint: #EAF5EF;
+  --green-chip: #E3F2EA;
+  --green-line: #6FB86E;
+  --grad-start: #9D7EF1;
+  --grad-end: #3FC296;
+  --skeleton: #DBE6E1;
+
+  /* 상태 */
+  --warn: #E3920F;
+  --danger: #DE5643;
+  --danger-ink: #B8402C;
+  --danger-tint: #FBE0DD;
+  --danger-tint2: #FCEBE8;
+  --disabled: #C7D0CC;
+  --line: #D1D1D1;
+
+  /* 형태 */
+  /* 디자인 메인 규칙: 도형 Round 15 */
+  --r: 15px;
+  --r-card: var(--r);
+  --r-bubble: var(--r);
+  --r-sheet: var(--r);
+  --shadow-btn: 0 4px 16px rgba(23, 59, 53, .10);
+
+  /* 디자인 메인 규칙: Pretendard, Line height 150%, Letter spacing -1.8% */
+  --lh: 1.5;
+  --ls: -0.018em;
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
