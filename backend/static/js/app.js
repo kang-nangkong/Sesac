@@ -317,7 +317,8 @@ function initEventListeners() {
   // 11. 결과 화면들 CTA
   document.getElementById("btnViewDashboard").addEventListener("click", () => {
     // 건강요약 화면(S-02-03)으로 이동 (Next.js 프론트엔드 연동)
-    const targetUrl = STATE.userId ? `http://localhost:3000/summary?user_id=${encodeURIComponent(STATE.userId)}` : "http://localhost:3000/summary";
+    const host = window.location.hostname || "localhost";
+    const targetUrl = STATE.userId ? `http://${host}:3000/summary?user_id=${encodeURIComponent(STATE.userId)}` : `http://${host}:3000/summary`;
     window.location.href = targetUrl;
   });
 
@@ -440,7 +441,8 @@ async function handleProceedTerms() {
         showScreen("screenResultEmpty");
       } else {
         // 기존 회원은 바로 건강요약 화면(S-02-03)으로 이동
-        const targetUrl = `http://localhost:3000/summary?user_id=${encodeURIComponent(data.user.user_id)}`;
+        const host = window.location.hostname || "localhost";
+        const targetUrl = `http://${host}:3000/summary?user_id=${encodeURIComponent(data.user.user_id)}`;
         window.location.href = targetUrl;
       }
     } else if (data.action === "RESUME_PENDING") {

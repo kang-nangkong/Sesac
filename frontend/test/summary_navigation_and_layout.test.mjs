@@ -10,10 +10,10 @@ test('상단 메뉴바 고정 및 레이아웃 요구사항 검증', async (t) =
   const summaryViewContent = fs.readFileSync(summaryViewPath, 'utf8');
   const layoutContent = fs.readFileSync(layoutPath, 'utf8');
 
-  await t.test('1. top_navigation_bar: 왼쪽 햄버거 버튼과 가운데 건강요약 제목 한 줄 묶음 및 sticky 고정', () => {
+  await t.test('1. top_navigation_bar: 왼쪽 햄버거 버튼과 가운데 건강요약 제목 한 줄 묶음 및 fixed 고정', () => {
     // top_navigation_bar id 및 class 확인
     assert.match(summaryViewContent, /id="top_navigation_bar"/);
-    assert.match(summaryViewContent, /className=\{`top_navigation_bar sticky top-0 z-30/);
+    assert.match(summaryViewContent, /className=\{`top_navigation_bar fixed top-0 inset-x-0 mx-auto z-30/);
     
     // 왼쪽 햄버거 버튼 존재 확인
     assert.match(summaryViewContent, /aria-label="메뉴 열기"/);
@@ -55,8 +55,8 @@ test('상단 메뉴바 고정 및 레이아웃 요구사항 검증', async (t) =
     assert.match(summaryViewContent, /window\.addEventListener\('scroll', handleScroll/);
     assert.match(summaryViewContent, /setIsScrolled\(window\.scrollY > 10\)/);
 
-    // 스크롤 시 불투명/블러 배경색 적용 (bg-white/95 backdrop-blur-md) 및 비스크롤 시 hero 카드와 일치 (bg-[#EAF5EF])
-    assert.match(summaryViewContent, /isScrolled\s*\?\s*'bg-white\/95 backdrop-blur-md shadow-\[0_2px_8px_rgba\(0,0,0,0\.06\)\] border-b border-gray-100'/);
+    // 스크롤 시 불투명 배경색 적용 (bg-white) 및 비스크롤 시 hero 카드와 일치 (bg-[#EAF5EF])
+    assert.match(summaryViewContent, /isScrolled\s*\?\s*'bg-white shadow-\[0_2px_8px_rgba\(0,0,0,0\.06\)\]'/);
     assert.match(summaryViewContent, /:\s*'bg-\[#EAF5EF\]'/);
   });
 
@@ -65,7 +65,7 @@ test('상단 메뉴바 고정 및 레이아웃 요구사항 검증', async (t) =
     assert.match(summaryViewContent, /paddingTop:\s*'max\(env\(safe-area-inset-top, 0px\), 12px\)'/);
     assert.match(layoutContent, /viewportFit:\s*'cover'/);
 
-    // 최상위 컨테이너 overflow-x-clip으로 sticky 스크롤 정상 동작 보장
+    assert.ok(summaryViewContent.includes('calc(48px + max(env(safe-area-inset-top, 0px), 12px))'));
     assert.match(summaryViewContent, /overflow-x-clip/);
 
     // 햄버거 메뉴 열기 및 드로어에서 세부 검진 항목 이동 연동

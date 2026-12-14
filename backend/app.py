@@ -15,6 +15,26 @@ app.config["DEBUG"] = Config.DEBUG
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = False
 
+# CORS / Cross-Port Origin Response Headers
+ALLOWED_ORIGINS = {
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "http://localhost:5001",
+    "http://127.0.0.1:5001",
+}
+
+@app.after_request
+def apply_cors_headers(response):
+    origin = request.headers.get("Origin")
+    if origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-User-ID"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    return response
+
 service = HaruService()
 
 # ---------------- View Routes ----------------
@@ -42,6 +62,8 @@ def social_login():
 
     try:
         result = service.handle_social_login(provider, social_uid, agreements)
+        if result.get("action") == "LOGIN_EXISTING" and result.get("user"):
+            session["user_id"] = result["user"]["user_id"]
         return jsonify({"success": True, **result})
     except Exception as e:
         return jsonify({"success": False, "error_message": str(e)}), 400
@@ -196,6 +218,64 @@ def consent_ai_personalization(user_id):
     return jsonify({"success": True, "ai_personalization_agreed": user["ai_personalization_agreed"]})
 
 # ---------------- Development Mock Scenario Presets API ----------------
+@app.route("/api/dev/reset-user", methods=["POST"])
+def dev_reset_single_user():
+    """개발 환경 전용: 현재 로그인된 단일 사용자의 계정 및 검진 데이터 초기화 (다른 사용자 데이터 보존)"""
+    # 1. 프로덕션 가드: 개발 환경 플래그 검증 (운영 환경 철저 차단)
+    is_dev_enabled = (
+        Config.ENABLE_DEV_MOCK or
+        Config.ENV == "development" or
+        os.environ.get("FLASK_ENV") == "development" or
+        os.environ.get("ENABLE_DEV_RESET") == "true"
+    )
+    if not is_dev_enabled:
+        return jsonify({
+            "success": False,
+            "error_code": "FORBIDDEN_IN_PRODUCTION",
+            "error_message": "프로덕션 환경에서는 회원 초기화 기능을 사용할 수 없습니다."
+        }), 403
+
+    # 2. 현재 로그인된 사용자 식별 (세션 우선, 프록시 헤더/바디 보조)
+    user_id = session.get("user_id") or request.headers.get("X-User-ID")
+    if not user_id:
+        req_data = request.get_json(silent=True) or {}
+        user_id = req_data.get("user_id") or request.args.get("user_id")
+
+    if not user_id:
+        return jsonify({
+            "success": False,
+            "error_code": "UNAUTHORIZED",
+            "error_message": "초기화할 사용자 세션을 찾을 수 없습니다."
+        }), 401
+
+    target_user = Storage.get_user_by_id(user_id)
+    if not target_user:
+        session.pop("user_id", None)
+        return jsonify({
+            "success": True,
+            "message": "이미 존재하지 않는 사용자입니다.",
+            "reset_user_id": user_id
+        }), 200
+
+    # 3. 오직 현재 사용자의 데이터만 선별 삭제 (다른 회원 및 전체 DB 영향 없음)
+    social_provider = target_user.get("social_provider")
+    social_uid = target_user.get("social_uid")
+
+    Storage.delete_user(user_id)
+    Storage.delete_health_record_by_user(user_id)
+    if social_provider and social_uid:
+        Storage.delete_pending_by_social(social_provider, social_uid)
+
+    # 4. 세션 정리
+    session.pop("user_id", None)
+    session.clear()
+
+    return jsonify({
+        "success": True,
+        "message": f"회원({target_user.get('name', '사용자')})님의 프로젝트 데이터가 안전하게 초기화되었습니다.",
+        "reset_user_id": user_id
+    }), 200
+
 @app.route("/api/dev/reset", methods=["POST"])
 def dev_reset_storage():
     """개발 환경 전용: 데이터 초기화"""

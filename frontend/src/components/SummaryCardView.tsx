@@ -9,6 +9,8 @@ import {
   X,
   MessageSquare,
   RefreshCw,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 import { SummaryCardData } from '@/lib/judgement';
 import { FloatingChatbotIcon } from '@/components/FloatingChatbotIcon';
@@ -28,7 +30,9 @@ export interface DetailItem {
   category?: string;
 }
 
-export const HARU_CHATBOT_URL = 'https://haru-chatbot-112217150599.asia-northeast3.run.app/';
+export const HARU_CHATBOT_URL =
+  process.env.NEXT_PUBLIC_CHATBOT_URL ||
+  'https://haru-chatbot-112217150599.asia-northeast3.run.app/';
 
 export function handleLandingChatbot() {
   if (typeof window !== 'undefined') {
@@ -109,6 +113,8 @@ export interface SummaryCardViewProps {
   // Action callbacks
   onLogout?: () => void;
   onDeleteData?: () => void;
+  onDevResetUser?: () => void;
+  isDevMode?: boolean;
   onBack?: () => void;
   onConfirm?: () => void;
   onHamburgerClick?: () => void;
@@ -135,6 +141,8 @@ export function SummaryCardView({
   detailItems: propDetailItems = null,
   onLogout,
   onDeleteData,
+  onDevResetUser,
+  isDevMode = process.env.NODE_ENV !== 'production',
   onBack,
   onConfirm,
   onHamburgerClick,
@@ -147,7 +155,13 @@ export function SummaryCardView({
 }: SummaryCardViewProps) {
   // Drawer state for hamburger menu
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const showDevReset =
+    isDevMode ||
+    (typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
 
   useEffect(() => {
     const handleScroll = () => {
@@ -410,12 +424,13 @@ export function SummaryCardView({
         </div>
       )}
 
-      {/* 1. Sticky Top Navigation Bar (top_navigation_bar) */}
+      {/* Keep the safe area inside the opaque header and reserve its full height. */}
+      <div aria-hidden="true" className="shrink-0 bg-[#EAF5EF]" style={{ height: 'calc(48px + max(env(safe-area-inset-top, 0px), 12px))' }} />
       <header
         id="top_navigation_bar"
-        className={`top_navigation_bar sticky top-0 z-30 w-full max-w-[402px] transition-colors duration-200 ${
+        className={`top_navigation_bar fixed top-0 inset-x-0 mx-auto z-30 w-full max-w-[402px] transition-colors duration-200 ${
           isScrolled
-            ? 'bg-white/95 backdrop-blur-md shadow-[0_2px_8px_rgba(0,0,0,0.06)] border-b border-gray-100'
+            ? 'bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
             : 'bg-[#EAF5EF]'
         }`}
         style={{
@@ -1292,12 +1307,84 @@ export function SummaryCardView({
                   </button>
                 </div>
               )}
+
+              {/* 개발 전용 회원 초기화 버튼 (NODE_ENV !== 'production' 또는 isDevMode 활성 시에만 노출) */}
+              {showDevReset && onDevResetUser && (
+                <div className="pt-3 mt-3 border-t border-dashed border-red-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDrawerOpen(false);
+                      setIsResetModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 font-medium transition-colors text-left text-xs"
+                    data-testid="btn-dev-reset-user"
+                  >
+                    <Trash2 className="w-4 h-4 text-red-500" />
+                    <span>[개발용] 내 회원정보 초기화</span>
+                  </button>
+                </div>
+              )}
             </nav>
 
             {/* Drawer Footer */}
             <div className="p-4 border-t border-gray-100 text-center text-[11px] text-[#8C9691] bg-gray-50">
               <p>하루 (HARU) Health Summary v0.1.0</p>
               <p className="mt-0.5 text-gray-400">© 2026 HARU Team. All rights reserved.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 개발 전용 회원정보 초기화 확인 모달 */}
+      {isResetModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-modal-title"
+        >
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setIsResetModalOpen(false)}
+            aria-hidden="true"
+          />
+
+          {/* Modal Content */}
+          <div className="relative w-full max-w-[340px] bg-white rounded-2xl p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-150">
+            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <h3
+              id="reset-modal-title"
+              className="text-[17px] font-bold text-center text-[#1A1A1A] mb-2"
+            >
+              회원정보를 초기화할까요?
+            </h3>
+            <p className="text-[13px] text-[#5F6B66] text-center mb-6 leading-relaxed">
+              현재 계정의 가입 정보 및 건강검진 데이터가 영구적으로 삭제됩니다. 계속하시겠습니까?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setIsResetModalOpen(false)}
+                className="flex-1 py-3 rounded-xl border border-gray-300 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsResetModalOpen(false);
+                  if (onDevResetUser) {
+                    onDevResetUser();
+                  }
+                }}
+                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition-colors shadow-sm"
+              >
+                초기화하기
+              </button>
             </div>
           </div>
         </div>
