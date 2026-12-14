@@ -5,6 +5,7 @@ export interface DetailItem {
   value: string;
   unit: string;
   evaluation: string;
+  isNormal?: boolean;
 }
 
 export interface FlaskCheckupRecord {
@@ -27,6 +28,7 @@ export interface FlaskCheckupRecord {
   ast?: number | null;
   alt?: number | null;
   gamma_gtp?: number | null;
+  proteinuria?: string | null;
   evaluations?: {
     overall?: string | null;
     bp_eval?: string | null;
@@ -122,6 +124,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.bmi),
       unit: 'kg/m²',
       evaluation: record.bmi >= 25 ? '비만' : record.bmi >= 23 ? '과체중' : '정상',
+      isNormal: record.bmi < 25,
     });
   }
   if (record.waist != null) {
@@ -131,6 +134,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.waist),
       unit: 'cm',
       evaluation: record.waist >= 90 ? '복부비만 주의' : '정상',
+      isNormal: record.waist < 90,
     });
   }
 
@@ -142,6 +146,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.hemoglobin),
       unit: 'g/dL',
       evaluation: '정상',
+      isNormal: true,
     });
   }
 
@@ -153,6 +158,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.hdl_cholesterol),
       unit: 'mg/dL',
       evaluation: record.hdl_cholesterol < 40 ? '낮음(주의)' : '정상',
+      isNormal: record.hdl_cholesterol >= 40,
     });
   }
   if (record.ldl_cholesterol != null) {
@@ -162,6 +168,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.ldl_cholesterol),
       unit: 'mg/dL',
       evaluation: record.ldl_cholesterol >= 130 ? '높음(주의)' : '정상',
+      isNormal: record.ldl_cholesterol < 130,
     });
   }
   if (record.triglyceride != null) {
@@ -171,6 +178,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.triglyceride),
       unit: 'mg/dL',
       evaluation: record.triglyceride >= 150 ? '높음(주의)' : '정상',
+      isNormal: record.triglyceride < 150,
     });
   }
 
@@ -182,6 +190,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.ast),
       unit: 'U/L',
       evaluation: record.ast > 40 ? '주의' : '정상',
+      isNormal: record.ast <= 40,
     });
   }
   if (record.alt != null) {
@@ -191,6 +200,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.alt),
       unit: 'U/L',
       evaluation: record.alt > 35 ? '주의' : '정상',
+      isNormal: record.alt <= 35,
     });
   }
   if (record.gamma_gtp != null) {
@@ -200,6 +210,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.gamma_gtp),
       unit: 'U/L',
       evaluation: record.gamma_gtp > 63 ? '주의' : '정상',
+      isNormal: record.gamma_gtp <= 63,
     });
   }
 
@@ -211,6 +222,7 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.serum_creatinine),
       unit: 'mg/dL',
       evaluation: record.serum_creatinine > 1.2 ? '주의' : '정상',
+      isNormal: record.serum_creatinine <= 1.2,
     });
   }
   if (record.gfr != null) {
@@ -220,6 +232,21 @@ export function convertFlaskRecordToDetailItems(
       value: String(record.gfr),
       unit: 'mL/min',
       evaluation: record.gfr < 60 ? '감소(주의)' : '정상',
+      isNormal: record.gfr >= 60,
+    });
+  }
+
+  // 5. 요검사 (9. 요단백)
+  if (record.proteinuria != null && String(record.proteinuria).trim() !== '') {
+    const pVal = String(record.proteinuria).trim();
+    const isAbnormal = pVal.includes('양성') || pVal.includes('+');
+    items.push({
+      category: '요검사',
+      name: '요단백',
+      value: pVal,
+      unit: '',
+      evaluation: isAbnormal ? '비정상' : pVal === '음성' ? '정상' : '판정불가',
+      isNormal: isAbnormal ? false : pVal === '음성' ? true : undefined,
     });
   }
 

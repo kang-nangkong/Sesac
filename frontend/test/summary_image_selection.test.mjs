@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectSummaryHeroImage } from '../src/lib/summaryImage.ts';
+import {
+  selectSummaryHeroImage,
+  isDetailItemAbnormal,
+  isDetailItemUnavailable,
+} from '../src/lib/summaryImage.ts';
 
 test('1순위: 혈압 수치가 단독으로 경계 이상인 경우 -> blood_pressure.svg', () => {
   const result = selectSummaryHeroImage({
@@ -207,6 +211,87 @@ test('2순위 2-3: 2-1, 2-2에 해당하지 않고 판정된 항목이 모두 �
       { name: '체질량지수', value: '23.1', evaluation: '정상' },
       { name: 'AST', value: '28', evaluation: '정상' },
       { name: 'ALT', value: '38', evaluation: '정상' },
+    ],
+  });
+  assert.equal(result.key, 'heart_result_normal');
+  assert.equal(result.filename, 'heart_result_normal.svg');
+  assert.equal(result.ruleMatched, '2-3');
+});
+
+test('세부 검진 항목 판정값 분류 검증: 낮음(주의), 높음(주의), 감소(주의), 복부비만 주의, 비만, 과체중 등', () => {
+  // 1. 비정상 판정값 검증
+  assert.equal(isDetailItemAbnormal({ evaluation: '낮음(주의)' }), true, 'HDL 낮음(주의)는 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '높음(주의)' }), true, 'LDL/중성지방 높음(주의)는 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '감소(주의)' }), true, 'eGFR 감소(주의)는 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '복부비만 주의' }), true, '허리둘레 복부비만 주의는 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '비만' }), true, 'BMI 비만은 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '주의' }), true, '간기능/신장기능 주의는 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '비정상' }), true, '요단백 비정상은 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '양성' }), true, '양성은 비정상');
+  assert.equal(isDetailItemAbnormal({ evaluation: '약양성±' }), true, '약양성±은 비정상');
+
+  // 2. 정상 판정값 검증
+  assert.equal(isDetailItemAbnormal({ evaluation: '정상' }), false, '정상은 비정상이 아님');
+  assert.equal(isDetailItemAbnormal({ evaluation: '과체중' }), false, '과체중(비만전단계)은 정상 범주');
+  assert.equal(isDetailItemAbnormal({ evaluation: '음성' }), false, '음성은 비정상이 아님');
+
+  // 3. 판정불가 판정값 검증
+  assert.equal(isDetailItemAbnormal({ evaluation: '판정불가' }), false, '판정불가는 비정상이 아님');
+  assert.equal(isDetailItemUnavailable({ evaluation: '판정불가' }), true, '판정불가 처리');
+  assert.equal(isDetailItemUnavailable({ evaluation: '판정보류' }), true, '판정보류 처리');
+  assert.equal(isDetailItemUnavailable({ evaluation: '확인불가' }), true, '확인불가 처리');
+  assert.equal(isDetailItemUnavailable({ evaluation: '미측정' }), true, '미측정 처리');
+  assert.equal(isDetailItemUnavailable({ evaluation: '정보 없음' }), true, '정보 없음 처리');
+
+  // 4. 단순 include("정상") 방지 검증 (비정상 문자열이 정상으로 판정되지 않아야 함)
+  assert.equal(isDetailItemAbnormal({ evaluation: '비정상' }), true);
+  assert.equal(isDetailItemUnavailable({ evaluation: '비정상' }), false);
+});
+
+test('회귀 검증: HDL 콜레스테롤 35(낮음(주의)) 적용 시 캐릭터가 heart_result_needs_review.svg로 선정됨 (규칙 2-1)', () => {
+  const result = selectSummaryHeroImage({
+    indicators: [
+      { key: 'bp', grade: 'NORMAL', gradeLabel: '정상' },
+      { key: 'glucose', grade: 'NORMAL', gradeLabel: '정상' },
+      { key: 'cholesterol', grade: 'NORMAL', gradeLabel: '정상' },
+    ],
+    detailItems: [
+      { name: 'HDL 콜레스테롤', value: '35', evaluation: '낮음(주의)' },
+      { name: '체질량지수', value: '22.0', evaluation: '정상' },
+    ],
+  });
+  assert.equal(result.key, 'heart_result_needs_review');
+  assert.equal(result.filename, 'heart_result_needs_review.svg');
+  assert.equal(result.ruleMatched, '2-1');
+});
+
+test('회귀 검증: LDL 콜레스테롤 140 및 중성지방 180(높음(주의)) 적용 시 캐릭터가 heart_result_needs_review.svg로 선정됨 (규칙 2-1)', () => {
+  const result = selectSummaryHeroImage({
+    indicators: [
+      { key: 'bp', grade: 'NORMAL', gradeLabel: '정상' },
+      { key: 'glucose', grade: 'NORMAL', gradeLabel: '정상' },
+      { key: 'cholesterol', grade: 'NORMAL', gradeLabel: '정상' },
+    ],
+    detailItems: [
+      { name: 'LDL 콜레스테롤', value: '140', evaluation: '높음(주의)' },
+      { name: '중성지방', value: '180', evaluation: '높음(주의)' },
+    ],
+  });
+  assert.equal(result.key, 'heart_result_needs_review');
+  assert.equal(result.filename, 'heart_result_needs_review.svg');
+  assert.equal(result.ruleMatched, '2-1');
+});
+
+test('회귀 검증: BMI 과체중(24.0) 단독 시 비정상으로 오판되지 않고 모두 정상(heart_result_normal.svg)으로 처리됨 (규칙 2-3)', () => {
+  const result = selectSummaryHeroImage({
+    indicators: [
+      { key: 'bp', grade: 'NORMAL', gradeLabel: '정상' },
+      { key: 'glucose', grade: 'NORMAL', gradeLabel: '정상' },
+      { key: 'cholesterol', grade: 'NORMAL', gradeLabel: '정상' },
+    ],
+    detailItems: [
+      { name: '체질량지수', value: '24.0', evaluation: '과체중' },
+      { name: '혈색소', value: '13.5', evaluation: '정상' },
     ],
   });
   assert.equal(result.key, 'heart_result_normal');
