@@ -1,0 +1,2968 @@
+:root {
+  --bg-primary: #F2F4F6;
+  --bg-card: #FFFFFF;
+  --color-green-primary: #1E5C47;
+  --color-green-hover: #164636;
+  --color-green-light: #E6F1E5;
+  --color-green-subtle: #F3F8F3;
+  --color-yellow-kakao: #FEE500;
+  --color-green-naver: #03C75A;
+  --color-text-title: #191F28;
+  --color-text-body: #333D4B;
+  --color-text-muted: #8B95A1;
+  --color-text-light: #B0B8C1;
+  --color-border: #E5E8EB;
+  --color-error: #E53E3E;
+  --color-warning: #FF9800;
+  --color-badge-bg: #E8F3EE;
+
+  /* 사용자 지정 디자인 토큰 */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --line-height-base: 150%;
+  --letter-spacing-base: -0.018em;
+  /* -1.8% */
+  --radius-shape: 15px;
+  /* 도형 Round 15 */
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: var(--line-height-base);
+  letter-spacing: var(--letter-spacing-base);
+  background-color: #2D3748;
+  color: var(--color-text-body);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: 24px 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* App Wrapper for Desktop vs Mobile */
+.app-layout-wrapper {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+  max-width: 980px;
+  width: 100%;
+}
+
+.mobile-device-container {
+  width: 100%;
+  max-width: 420px;
+  height: 860px;
+  background-color: var(--bg-primary);
+  border-radius: 36px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35), 0 0 0 10px #1A202C;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* iOS Top Notch / Status Bar */
+.status-bar {
+  height: 44px;
+  padding: 12px 24px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #191F28;
+  z-index: 200;
+  background-color: transparent;
+  line-height: 1;
+}
+
+.status-bar-icons {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: #191F28;
+}
+
+.status-bar-icons svg {
+  display: block;
+}
+
+/* App Screens Viewport */
+.app-viewport {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Screens */
+.screen {
+  display: none;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 16px 24px 32px;
+  position: relative;
+}
+
+.screen.active {
+  display: flex;
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* App Header Nav */
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  margin-bottom: 8px;
+}
+
+.screen-header .back-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: var(--color-text-title);
+  cursor: pointer;
+  padding: 8px;
+  margin-left: -8px;
+}
+
+.screen-header .header-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text-title);
+  line-height: 1.2;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.screen-header .header-spacer {
+  width: 32px;
+}
+
+/* Typography */
+.title-brand {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: var(--letter-spacing-base);
+  color: var(--color-green-primary);
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+
+/* S-00-01 Intro Screen Specific Layout (To-be Matching) */
+#screenIntro {
+  background-color: var(--bg-primary);
+  /* #F2F4F6 */
+  padding: 0 20px 8px;
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+#screenIntro.active {
+  display: flex;
+}
+
+.intro-hero-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 140px;
+  /* 로고와 제목을 화면 상단 중앙 영역에 배치 */
+}
+
+.intro-logo-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.intro-brand-logo {
+  width: 220px;
+  max-width: 85%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.intro-title {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: var(--letter-spacing-base);
+  color: var(--color-green-primary);
+  /* 진한 녹색 굵은 글씨 */
+  text-align: center;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.intro-spacer {
+  flex: 1;
+  min-height: 60px;
+}
+
+.intro-bottom-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-top: auto;
+  padding-bottom: 4px;
+}
+
+.btn-intro {
+  width: 100%;
+  height: 58px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  letter-spacing: var(--letter-spacing-base);
+  line-height: 1;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-intro:active {
+  transform: scale(0.98);
+  opacity: 0.92;
+}
+
+.btn-intro.btn-kakao {
+  background-color: #FEE500;
+  color: #000000;
+}
+
+.btn-intro.btn-naver {
+  background-color: #03C75A;
+  color: #FFFFFF;
+}
+
+#screenIntro .sub-notice-text {
+  font-size: 12.5px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+  color: #8C8B93;
+  text-align: center;
+  margin: 4px 0 10px;
+}
+
+.home-indicator {
+  width: 134px;
+  height: 5px;
+  background-color: #CBD0D6;
+  border-radius: 3px;
+  margin: 2px auto 8px;
+}
+
+.brand-logo-img {
+  height: 28px;
+  max-width: 140px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.title-screen {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+  color: var(--color-green-primary);
+  margin-bottom: 8px;
+}
+
+.title-dark {
+  color: var(--color-text-title);
+}
+
+.desc-screen {
+  font-size: 14px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+  color: var(--color-text-muted);
+  margin-bottom: 24px;
+}
+
+/* Hero / Character Area */
+.hero-character-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0 24px;
+  text-align: center;
+}
+
+.hero-character-box img {
+  width: auto;
+  height: auto;
+  max-width: 220px;
+  max-height: 200px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(30, 92, 71, 0.08));
+}
+
+/* CTA and Buttons - 도형 Round 15 */
+.bottom-cta-container {
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn {
+  width: 100%;
+  height: 54px;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  font-family: var(--font-sans);
+  letter-spacing: var(--letter-spacing-base);
+  line-height: 1;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background-color: var(--color-green-primary);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-green-hover);
+}
+
+.btn-secondary {
+  background-color: var(--color-green-light);
+  color: var(--color-green-primary);
+}
+
+.btn-kakao {
+  background-color: var(--color-yellow-kakao);
+  color: #191919;
+}
+
+.btn-naver {
+  background-color: var(--color-green-naver);
+  color: #FFFFFF;
+}
+
+.social-btn-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.btn-outline {
+  background-color: #FFFFFF;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-body);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Sub-links / Notice */
+.sub-notice-text {
+  font-size: 12px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+  color: var(--color-text-muted);
+  text-align: center;
+  margin-top: 10px;
+}
+
+.text-btn-link {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  letter-spacing: var(--letter-spacing-base);
+  line-height: 150%;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 6px;
+  margin: 0 auto;
+}
+
+/* Cards - 도형 Round 15 */
+.card {
+  background-color: var(--bg-card);
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+/* Forms & Inputs - 도형 Round 15 */
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-body);
+  margin-bottom: 6px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.form-input,
+.form-select-btn {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-title);
+  background-color: #FFFFFF;
+  outline: none;
+  transition: border-color 0.2s;
+  font-family: var(--font-sans);
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.form-input:focus {
+  border-color: var(--color-green-primary);
+}
+
+/* S-01-01 입력칸 예시 문구(Placeholder) 컬러 #8C8B93 */
+.form-input::placeholder {
+  color: #8C8B93;
+  opacity: 1;
+  transition: color 0.15s ease;
+}
+
+.form-input::-webkit-input-placeholder {
+  color: #8C8B93;
+  transition: color 0.15s ease;
+}
+
+.form-input::-moz-placeholder {
+  color: #8C8B93;
+  opacity: 1;
+}
+
+.form-input:-ms-input-placeholder {
+  color: #8C8B93;
+}
+
+/* 입력칸 클릭 / 포커스 시 예시 문구 즉시 사라짐 */
+.form-input:focus::placeholder {
+  color: transparent !important;
+}
+
+.form-input:focus::-webkit-input-placeholder {
+  color: transparent !important;
+}
+
+.form-input:focus::-moz-placeholder {
+  color: transparent !important;
+}
+
+.form-input:focus:-ms-input-placeholder {
+  color: transparent !important;
+}
+
+.form-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+/* Auth Selection Pills - 도형 Round 15 */
+.auth-provider-selector {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.auth-pill {
+  flex: 1;
+  height: 52px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-sans);
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.auth-pill.selected {
+  border-color: var(--color-green-primary);
+  background-color: var(--color-green-subtle);
+  color: var(--color-green-primary);
+}
+
+.auth-pill-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Checklist Steps (S-00-08 / S-01-08) - 도형 Round 15 */
+.step-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background-color: #FFFFFF;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  font-size: 14px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.step-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-check-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: #E5E8EB;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.step-check-icon.done {
+  background-color: var(--color-green-primary);
+}
+
+.step-check-icon.active {
+  background-color: #FF9800;
+}
+
+.step-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.step-badge.done {
+  color: var(--color-green-primary);
+  background-color: var(--color-green-light);
+}
+
+.step-badge.in-progress {
+  color: #D97706;
+  background-color: #FEF3C7;
+}
+
+/* ==========================================================================
+   S-00-02: 검진 결과 연동 동의 화면 (To-be Matching)
+   ========================================================================== */
+#screenTermsSlide {
+  background-color: #F2F4F6;
+  padding: 12px 20px 20px;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+
+.s00-header-zone {
+  margin-top: 4px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.s00-screen-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #163A2E;
+  margin: 0 0 6px 0;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+}
+
+.s00-screen-subtitle {
+  font-size: 15px;
+  color: #4A4F52;
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* S-00-02 Central Illustration Card & Carousel */
+.s00-card-carousel {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #559C86;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.s00-carousel-track {
+  display: flex;
+  width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.s00-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.s00-slide-item {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: start;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.s00-slide-bg {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 736 / 754;
+  overflow: hidden;
+}
+
+.s00-slide-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.s00-slide-caption {
+  position: absolute;
+  bottom: 56px; /* 두 문구 그룹을 약 30px 위로 이동 */
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding: 0 16px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.s00-caption-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #163A2E;
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+}
+
+.s00-caption-subtitle {
+  font-size: 13px;
+  color: #355E50;
+  margin: 0;
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+.s00-slide-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  z-index: 3;
+}
+
+.s00-dot {
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.s00-dot.pill {
+  width: 28px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: #53756A;
+}
+
+.s00-dot.circle {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #92B5A8;
+  opacity: 0.8;
+}
+
+.s00-dot.active {
+  background-color: #45645A;
+}
+
+/* S-00-02 Terms Agreement Card (White Card) */
+.s00-terms-card {
+  background: #FFFFFF;
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-top: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.s00-terms-all-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+}
+
+.s00-circle-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #D1D6DB;
+  background: #FFFFFF;
+  color: #D1D6DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.s00-circle-check.checked {
+  background: #1E5C47;
+  border-color: #1E5C47;
+  color: #FFFFFF;
+}
+
+.s00-agree-all-text {
+  font-size: 16px;
+  font-weight: 700;
+  color: #191F28;
+}
+
+.s00-terms-divider {
+  height: 1px;
+  background-color: #F2F4F6;
+  margin: 12px 0 6px 0;
+}
+
+.s00-terms-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.s00-term-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.s00-term-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.s00-check-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: #C4C9CF;
+  transition: color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.s00-check-icon.checked {
+  color: #1E5C47;
+}
+
+.s00-term-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #4A4F52;
+  transition: color 0.15s ease;
+  line-height: 1.4;
+}
+
+.s00-term-text.checked {
+  color: #191F28;
+}
+
+.s00-term-arrow {
+  background: none;
+  border: none;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  color: #B0B8C1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.s00-term-arrow:active {
+  color: #191F28;
+}
+
+/* S-00-02 Bottom CTA Button */
+.s00-bottom-cta {
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.s00-btn-proceed {
+  width: 100%;
+  height: 52px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  border: none;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s00-btn-proceed:not(.disabled) {
+  background-color: #1E5C47;
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.s00-btn-proceed:not(.disabled):active {
+  transform: scale(0.98);
+  opacity: 0.95;
+}
+
+.s00-btn-proceed.disabled,
+.s00-btn-proceed:disabled {
+  background-color: #D1D6DB;
+  color: #FFFFFF;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   S-01-01: 본인인증 화면 (To-be Matching)
+   ========================================================================== */
+#screenIdentityInput {
+  background-color: #F2F4F6;
+  min-height: 100%;
+  padding: 12px 20px 24px;
+  box-sizing: border-box;
+  display: none;
+  flex-direction: column;
+}
+
+#screenIdentityInput.active {
+  display: flex;
+}
+
+/* S-01-01 Header */
+.s01-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.s01-header-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  border: 1px solid #E5E8EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s;
+}
+
+.s01-header-btn:active {
+  background-color: #F8F9FA;
+}
+
+.s01-header-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #191F28;
+  letter-spacing: -0.3px;
+}
+
+.s01-header-spacer {
+  width: 40px;
+  height: 40px;
+  visibility: hidden;
+}
+
+/* Title & Subtitle */
+.s01-title-group {
+  margin-top: 4px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.s01-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #163A2E;
+  line-height: 1.35;
+  letter-spacing: -0.6px;
+  margin: 0 0 8px 0;
+}
+
+.s01-subtitle {
+  font-size: 14px;
+  color: #4A4F52;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+/* Auth Provider Selection (Kakao / Naver Square Cards) */
+.s01-auth-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+  margin: 8px 0 22px;
+}
+
+.s01-auth-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.s01-auth-square {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  border: 2.5px solid #FFFFFF;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: transparent;
+  transition: border-color 0.15s ease;
+}
+
+.s01-auth-item.selected .s01-auth-square {
+  border-color: #191F28;
+}
+
+.s01-auth-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.s01-auth-name {
+  font-size: 14px;
+  color: #4A4F52;
+  font-weight: 400;
+  margin-top: 8px;
+  letter-spacing: -0.2px;
+  transition: color 0.15s ease, font-weight 0.15s ease;
+}
+
+.s01-auth-item.selected .s01-auth-name {
+  color: #191F28;
+  font-weight: 700;
+}
+
+/* Form Styles */
+.s01-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.s01-form-group {
+  margin-bottom: 14px;
+}
+
+.s01-form-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #4A4F52;
+  margin-bottom: 8px;
+  letter-spacing: -0.2px;
+}
+
+.s01-input,
+.s01-select-btn {
+  width: 100%;
+  height: 52px;
+  background-color: #FFFFFF;
+  border: 1px solid #E5E8EB;
+  border-radius: 14px;
+  padding: 0 16px;
+  font-size: 15px;
+  color: #191F28;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s ease;
+  font-family: inherit;
+}
+
+.s01-input:focus {
+  border-color: #1E5C47;
+}
+
+.s01-input::placeholder {
+  color: #8C8B93;
+  transition: color 0.1s ease;
+}
+
+.s01-input:focus::placeholder {
+  color: transparent !important;
+}
+
+.s01-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+}
+
+.s01-select-btn span {
+  font-size: 15px;
+  color: #191F28;
+}
+
+.s01-select-btn span.placeholder {
+  color: #8C8B93;
+}
+
+/* Bottom CTA Button */
+.s01-cta-container {
+  margin-top: auto;
+  padding-top: 18px;
+  padding-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.s01-submit-btn {
+  width: 100%;
+  height: 54px;
+  background-color: #1E5C47;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.s01-submit-btn:hover,
+.s01-submit-btn:active {
+  background-color: #164636;
+}
+
+.s01-submit-btn:disabled {
+  background-color: #98B8AC;
+  cursor: not-allowed;
+}
+
+/* S-01-03: Waiting External Auth Screen Styles */
+.s03-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  margin-bottom: 8px;
+  position: relative;
+}
+
+.s03-circle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  border: 1px solid #ECEEEF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease;
+  font-family: inherit;
+}
+
+.s03-circle-btn:active {
+  background-color: #F2F4F6;
+}
+
+.s03-header-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #191F28;
+  letter-spacing: -0.3px;
+}
+
+.s03-btn-confirm {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #191F28;
+}
+
+.s03-header-spacer {
+  width: 42px;
+  height: 42px;
+  visibility: hidden;
+}
+
+/* S-01-03 keeps the confirmation button removed, while S-01-05 displays it */
+#screenAuthWaiting:not(.is-s05) #btnHeaderConfirmAuth {
+  display: none !important;
+}
+#screenAuthWaiting:not(.is-s05) #s03HeaderSpacer {
+  display: block !important;
+}
+#screenAuthWaiting.is-s05 #btnHeaderConfirmAuth {
+  display: flex !important;
+}
+#screenAuthWaiting.is-s05 #s03HeaderSpacer {
+  display: none !important;
+}
+
+.s03-title-zone {
+  margin-top: 4px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.s03-title {
+  font-size: 23px;
+  font-weight: 700;
+  color: #163A2E;
+  line-height: 1.35;
+  letter-spacing: -0.6px;
+  margin: 0 0 12px 0;
+}
+
+.s03-timer-badge {
+  display: inline-flex;
+  align-items: center;
+  background-color: #D6F3E2;
+  color: #1E5C47;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.s03-timer-badge span {
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.s03-cert-box {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 8px 0 14px;
+}
+
+.s03-cert-img {
+  width: 100%;
+  max-width: 250px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* Timeline 1-2-3 */
+.s03-timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 10px;
+  padding-left: 2px;
+}
+
+.s03-timeline-item {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+}
+
+.s03-node-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 24px;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+.s03-node-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #1E5A44;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.s03-node-line {
+  width: 1.5px;
+  height: 26px;
+  background-color: #D1E6DC;
+  margin: 3px 0;
+}
+
+.s03-node-text {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #191F28;
+  line-height: 22px;
+  letter-spacing: -0.3px;
+}
+
+/* Resend Row */
+.s03-resend-row {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  margin-bottom: 12px;
+  padding-left: 2px;
+}
+
+.s03-resend-guide {
+  font-size: 13px;
+  color: #8C8B93;
+  letter-spacing: -0.2px;
+}
+
+.s03-resend-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1E5A44;
+  cursor: pointer;
+  letter-spacing: -0.2px;
+  text-decoration: none;
+  font-family: inherit;
+}
+
+.s03-resend-btn:hover {
+  text-decoration: underline;
+}
+
+/* CTA Container */
+.s03-cta-container {
+  margin-top: auto;
+  padding-top: 10px;
+  padding-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.s03-submit-btn {
+  width: 100%;
+  height: 54px;
+  background-color: #1E5C47;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.s03-submit-btn:hover,
+.s03-submit-btn:active {
+  background-color: #164636;
+}
+
+.s03-submit-btn:disabled {
+  background-color: #98B8AC;
+  cursor: not-allowed;
+}
+
+.s03-change-method-link {
+  background: none;
+  border: none;
+  padding: 6px 0;
+  margin-top: 10px;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  color: #4E5968;
+  text-decoration: underline;
+  cursor: pointer;
+  letter-spacing: -0.2px;
+  font-family: inherit;
+}
+
+/* Toast Message - 도형 Round 15 */
+.toast-msg {
+  position: absolute;
+  bottom: 96px;
+  left: 20px;
+  right: 20px;
+  background-color: rgba(25, 31, 40, 0.92);
+  color: #FFFFFF;
+  padding: 12px 18px;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  font-size: 13px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+  text-align: center;
+  z-index: 50;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  display: none;
+  animation: slideUpToast 0.25s ease-out;
+}
+
+@keyframes slideUpToast {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Bottom Sheet & Modals - 상단 Round 15 */
+.overlay {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  z-index: 100;
+  backdrop-filter: blur(2px);
+}
+
+.bottom-sheet {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: #FFFFFF;
+  border-radius: var(--radius-shape) var(--radius-shape) 0 0;
+  /* 상단 Round 15 */
+  padding: 24px 20px 36px;
+  z-index: 101;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.15);
+  animation: slideUpSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  background-color: #E5E8EB;
+  border-radius: 2px;
+  margin: -10px auto 16px;
+}
+
+/* =========================================================
+   Telecom Bottom Sheet (통신사 바텀시트 To-be Matching)
+   ========================================================= */
+.bottom-sheet.telecom-bottom-sheet {
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  padding: 12px 0 28px;
+  background-color: #FFFFFF;
+  touch-action: pan-y;
+  box-sizing: border-box;
+}
+
+.bottom-sheet.telecom-bottom-sheet .sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: #D1D6DB;
+  margin: 0 auto 16px;
+}
+
+.telecom-sheet-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #163A2E;
+  margin: 0 0 16px;
+  padding: 0 24px;
+  text-align: left;
+  letter-spacing: -0.4px;
+}
+
+.telecom-sheet-list {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid #F2F4F6;
+  margin-bottom: 18px;
+}
+
+.telecom-sheet-item {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  border-top: 1px solid #F2F4F6;
+  font-size: 16px;
+  font-weight: 400;
+  color: #191F28;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.telecom-sheet-item:active {
+  background-color: #F8F9FA;
+}
+
+.telecom-sheet-item.selected {
+  font-weight: 700;
+  color: #163A2E;
+  background-color: #F8FAF8;
+}
+
+.telecom-sheet-btn-wrap {
+  padding: 0 20px;
+}
+
+.telecom-sheet-submit-btn {
+  width: 100%;
+  height: 54px;
+  border-radius: 16px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: #C7D0CC;
+  cursor: not-allowed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+  letter-spacing: -0.3px;
+}
+
+.telecom-sheet-submit-btn:not(:disabled) {
+  background-color: #1E5C47;
+  cursor: pointer;
+}
+
+.telecom-sheet-submit-btn:not(:disabled):active {
+  background-color: #164636;
+}
+
+.sheet-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-text-title);
+  margin-bottom: 16px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+/* =========================================================
+   S-00-01 BS: 회원가입 약관 동의 바텀시트 (To-be Matching)
+   ========================================================= */
+.bottom-sheet.bs-signup-terms {
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  padding: 12px 20px 28px;
+  background-color: #FFFFFF;
+  touch-action: pan-y;
+}
+
+.sheet-handle-zone {
+  width: 100%;
+  padding: 8px 0 16px;
+  margin: -4px auto 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: grab;
+  user-select: none;
+}
+
+.sheet-handle-zone:active {
+  cursor: grabbing;
+}
+
+.bs-signup-terms .sheet-handle {
+  width: 42px;
+  height: 4px;
+  background-color: #CBD0D6;
+  border-radius: 2px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.bs-terms-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--color-green-primary);
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+  margin: 0 0 6px 0;
+}
+
+.bs-terms-subtitle {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #8C8B93;
+  line-height: 1.4;
+  letter-spacing: -0.018em;
+  margin: 0 0 20px 0;
+}
+
+/* 전체 동의 상자 */
+.bs-agree-all-box {
+  background-color: #F2F4F6;
+  border-radius: 15px; /* 도형 Round 15 */
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.bs-agree-all-box:active {
+  background-color: #E7EAEE;
+}
+
+.bs-circle-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #CBD0D6;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #CBD0D6;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.bs-circle-check.checked {
+  background-color: var(--color-green-primary);
+  border-color: var(--color-green-primary);
+  color: #FFFFFF;
+}
+
+.bs-agree-all-text {
+  font-size: 16px;
+  font-weight: 700;
+  color: #191F28;
+  letter-spacing: -0.018em;
+  line-height: 1;
+}
+
+/* 개별 약관 목록: 전체 동의 상자(padding 16px 18px)와 열 정확히 일치 */
+.bs-terms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 20px 0 28px;
+  padding: 0 18px; /* 전체동의 상자 좌우 패딩과 동일하게 18px로 열 정렬 */
+}
+
+.bs-term-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.bs-term-item-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px; /* 전체동의 상자 gap 12px과 정확히 일치 */
+  cursor: pointer;
+  user-select: none;
+  flex: 1;
+}
+
+.bs-check-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #CBD0D6;
+  width: 24px;  /* 원형 체크박스(24px)와 동일한 너비로 완벽한 열 정렬 */
+  height: 24px; /* 원형 체크박스(24px)와 동일한 높이 */
+  flex-shrink: 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.bs-check-icon.checked {
+  color: var(--color-green-primary);
+}
+
+/* [필수] 약관 텍스트: 미동의 시 4A4F52 컬러 지정 */
+.bs-term-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #4A4F52; /* 미동의 시 지정 컬러 4A4F52 */
+  line-height: 1.45;
+  letter-spacing: -0.018em;
+  padding-top: 2px; /* 24px 아이콘 높이와 텍스트 베이스라인 완벽 정렬 */
+  transition: color 0.15s ease, font-weight 0.15s ease;
+}
+
+.bs-term-item.checked .bs-term-text,
+.bs-term-text.checked {
+  color: #191F28; /* 동의 시 진한 텍스트 */
+  font-weight: 600;
+}
+
+.bs-term-arrow {
+  background: none;
+  border: none;
+  color: #B0B8C1;
+  cursor: pointer;
+  padding: 4px 0 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease;
+}
+
+.bs-term-arrow:hover {
+  color: #4E5968;
+}
+
+/* 하단 버튼 */
+.bs-bottom-cta {
+  width: 100%;
+}
+
+.btn-bs-proceed {
+  width: 100%;
+  height: 58px;
+  border-radius: 15px; /* 도형 Round 15 */
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.btn-bs-proceed.disabled {
+  background-color: #C7D0CC;
+  color: #FFFFFF;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.btn-bs-proceed:not(.disabled) {
+  background-color: var(--color-green-primary);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.btn-bs-proceed:not(.disabled):active {
+  transform: scale(0.98);
+  opacity: 0.95;
+}
+
+/* Agreement Checklist */
+.terms-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #F2F4F6;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.terms-item-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.checkbox-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #CBD5E0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: transparent;
+  transition: all 0.15s;
+}
+
+.checkbox-circle.checked {
+  background-color: var(--color-green-primary);
+  border-color: var(--color-green-primary);
+  color: #FFFFFF;
+}
+
+.terms-view-link {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+/* Popup Modal (PU.png) - 도형 Round 15 */
+.popup-modal {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 48px);
+  background-color: #FFFFFF;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  padding: 28px 24px 20px;
+  z-index: 102;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+  animation: popScale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+@keyframes popScale {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.popup-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-text-title);
+  margin-bottom: 8px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.popup-desc {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+  margin-bottom: 24px;
+}
+
+/* Telecom List (통신사 BS) */
+.telecom-option {
+  padding: 14px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  border-bottom: 1px solid #F2F4F6;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.telecom-option:hover {
+  background-color: #F8FAF9;
+  color: var(--color-green-primary);
+}
+
+/* Dev Controls Panel (Right side on desktop) - 도형 Round 15 */
+.dev-controls-panel {
+  flex: 1;
+  background-color: #1A202C;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  padding: 24px;
+  color: #E2E8F0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  max-width: 440px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.dev-panel-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #48BB78;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.dev-panel-desc {
+  font-size: 12px;
+  color: #A0AEC0;
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+  margin-bottom: 16px;
+}
+
+.dev-scenario-group {
+  margin-bottom: 16px;
+}
+
+.dev-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #CBD5E0;
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+  line-height: 150%;
+}
+
+.dev-scenario-btn {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  background-color: #2D3748;
+  border: 1px solid #4A5568;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  color: #EDF2F7;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 8px;
+  transition: all 0.15s;
+  font-family: var(--font-sans);
+  line-height: 150%;
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.dev-scenario-btn:hover {
+  background-color: #4A5568;
+  border-color: #48BB78;
+}
+
+.dev-scenario-btn .scenario-desc {
+  display: block;
+  font-size: 11px;
+  color: #A0AEC0;
+  margin-top: 2px;
+  line-height: 150%;
+}
+
+.dev-status-box {
+  background-color: #0D1117;
+  border-radius: var(--radius-shape);
+  /* Round 15 */
+  padding: 12px;
+  font-family: monospace;
+  font-size: 11px;
+  color: #79C0FF;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-top: 12px;
+  line-height: 150%;
+}
+
+/* Spinner */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #FFFFFF;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 860px) {
+  .app-layout-wrapper {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .dev-controls-panel {
+    max-width: 420px;
+    width: 100%;
+  }
+}
+
+/* =========================================================
+   약관 상세 전체화면 뷰 (Terms Detail Screen - To-be Matching)
+   ========================================================= */
+.terms-detail-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 170;
+  background-color: #FFFFFF;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terms-detail-overlay.active {
+  display: flex;
+  animation: termsSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes termsSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 상단 네비게이션 헤더 */
+.terms-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 16px;
+  margin-top: 44px;
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #F2F4F6;
+  flex-shrink: 0;
+}
+
+.terms-nav-back {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 1px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.terms-nav-back:active {
+  transform: scale(0.95);
+  background-color: #F8F9FA;
+}
+
+.terms-nav-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #191F28;
+  letter-spacing: -0.018em;
+  margin: 0;
+}
+
+.terms-nav-spacer {
+  width: 38px;
+  height: 38px;
+}
+
+/* 스크롤 가능한 약관 본문 영역 */
+.terms-scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 24px 20px 20px;
+  text-align: left;
+}
+
+.terms-doc-header {
+  margin-bottom: 24px;
+}
+
+.terms-doc-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #191F28;
+  line-height: 1.4;
+  letter-spacing: -0.018em;
+  margin: 0 0 8px 0;
+  word-break: keep-all;
+}
+
+.terms-doc-date {
+  font-size: 13px;
+  font-weight: 500;
+  color: #8C8B93;
+  letter-spacing: -0.018em;
+}
+
+.terms-doc-content {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #4E5968;
+  letter-spacing: -0.018em;
+  word-break: keep-all;
+}
+
+.terms-doc-content p {
+  margin: 0 0 10px 0;
+}
+
+.terms-article-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #191F28;
+  margin: 24px 0 8px 0;
+  letter-spacing: -0.018em;
+}
+
+.terms-sub-heading {
+  font-size: 14px;
+  font-weight: 700;
+  color: #191F28;
+  margin: 18px 0 6px 0;
+  letter-spacing: -0.018em;
+}
+
+.terms-bullet {
+  font-size: 13px;
+  color: #4E5968;
+  margin: 0 0 4px 0;
+  padding-left: 2px;
+}
+
+/* 표(Table) 스타일 */
+.terms-table-wrapper {
+  margin: 16px 0 20px;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid #E5E8EB;
+  background-color: #FFFFFF;
+}
+
+.terms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.terms-table th {
+  background-color: #F8F9FA;
+  color: #333D4B;
+  font-weight: 700;
+  padding: 12px 14px;
+  border-bottom: 1px solid #E5E8EB;
+  border-right: 1px solid #E5E8EB;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.terms-table th:last-child {
+  border-right: none;
+}
+
+.terms-table td {
+  padding: 12px 14px;
+  color: #4E5968;
+  border-bottom: 1px solid #E5E8EB;
+  border-right: 1px solid #E5E8EB;
+  vertical-align: top;
+  word-break: keep-all;
+}
+
+.terms-table td:last-child {
+  border-right: none;
+}
+
+.terms-table tr:last-child td {
+  border-bottom: none;
+}
+
+.terms-table.terms-key-val-table .terms-td-header {
+  width: 32%;
+  font-weight: 700;
+  color: #333D4B;
+  background-color: #FAFAFB;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 하단 고정 영역 */
+.terms-bottom-cta {
+  padding: 12px 20px 16px;
+  background-color: #FFFFFF;
+  border-top: 1px solid #F2F4F6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.btn-terms-confirm {
+  width: 100%;
+  height: 56px;
+  background-color: var(--color-green-primary);
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  border-radius: 15px; /* 도형 Round 15 */
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-terms-confirm:active {
+  transform: scale(0.98);
+  background-color: #164636;
+}
+
+/* ==========================================================================
+   S-00-06 / S-01-07: 인증 완료 화면 (To-be 디자인 완벽 반영)
+   ========================================================================== */
+#screenComplete {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  padding: 12px 20px 8px;
+  background-color: #F2F4F6;
+  box-sizing: border-box;
+  position: relative;
+}
+
+#screenComplete.active {
+  display: flex;
+}
+
+.s06-title-zone {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.s06-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #163A2E;
+  line-height: 1.35;
+  letter-spacing: -0.6px;
+  margin: 0 0 6px 0;
+}
+
+.s06-desc {
+  font-size: 15px;
+  font-weight: 400;
+  color: #4E5968;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+
+.s06-character-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 4px 0;
+}
+
+.s06-character-img {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  max-height: 260px;
+  object-fit: contain;
+  display: block;
+}
+
+.s06-info-card {
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  padding: 20px 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.s06-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.s06-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #8B95A1;
+  letter-spacing: -0.2px;
+  flex-shrink: 0;
+}
+
+.s06-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: #191F28;
+  letter-spacing: -0.3px;
+  text-align: right;
+  word-break: break-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s06-cta-container {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.s06-submit-btn {
+  width: 100%;
+  height: 54px;
+  background-color: #1E5C47;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.s06-submit-btn:hover {
+  background-color: #164636;
+}
+
+.s06-submit-btn:active {
+  transform: scale(0.98);
+  background-color: #12382B;
+}
+
+/* ==========================================================================
+   S-00-07: 미성년자 이용 제한 화면 (To-be 디자인 완벽 반영)
+   ========================================================================== */
+#screenMinor {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  padding: 24px 20px 8px;
+  background-color: #F2F4F6;
+  box-sizing: border-box;
+  position: relative;
+}
+
+#screenMinor.active {
+  display: flex;
+}
+
+.s07-title-zone {
+  margin-top: 28px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.s07-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #173B35;
+  line-height: 1.35;
+  letter-spacing: -0.6px;
+  margin: 0 0 14px 0;
+}
+
+.s07-highlight {
+  color: #2E9E6B;
+  font-weight: 700;
+}
+
+.s07-desc {
+  font-size: 15px;
+  font-weight: 400;
+  color: #4E5968;
+  line-height: 1.45;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+
+.s07-character-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 24px 0;
+}
+
+.s07-character-img {
+  width: 86%;
+  max-width: 320px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.s07-cta-container {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding-bottom: 4px;
+}
+
+.s07-submit-btn {
+  width: 100%;
+  height: 54px;
+  background-color: #1E5C47;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.s07-submit-btn:hover {
+  background-color: #164636;
+}
+
+.s07-submit-btn:active {
+  transform: scale(0.98);
+  background-color: #12382B;
+}
+
+/* ========================================================
+   S-00-08: 가입 이어하기 화면 (To-be)
+   ======================================================== */
+#screenResume {
+  background-color: #F2F4F6;
+  padding: 0 24px 20px 24px;
+  display: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+
+#screenResume.active {
+  display: flex;
+}
+
+.resume-title-zone {
+  margin-top: 40px;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.resume-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #173B35;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+.resume-desc {
+  font-size: 15px;
+  font-weight: 400;
+  color: #4E5968;
+  line-height: 1.5;
+  margin: 8px 0 0 0;
+  letter-spacing: -0.2px;
+}
+
+.resume-character-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 16px;
+  margin-bottom: 12px;
+  flex: 1;
+}
+
+.resume-character-img {
+  width: 72%;
+  max-width: 270px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.resume-progress-card {
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.resume-step-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 50px;
+  position: relative;
+}
+
+.resume-step-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+}
+
+.resume-step-icon-wrap {
+  width: 24px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.resume-step-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+/* Connecting vertical line between icons */
+.resume-step-line {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.5px;
+  height: 50px;
+  background-color: #EEF0F2;
+  z-index: 1;
+}
+
+.resume-check-svg {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #1E5C47;
+  padding: 3px;
+  box-sizing: border-box;
+}
+
+/* Target concentric ring icon for in-progress */
+.resume-target-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.2px solid #1E5C47;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFFFFF;
+}
+
+.resume-target-inner {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #1E5C47;
+  display: block;
+}
+
+/* Waiting dot */
+.resume-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #EEF0F2;
+  display: inline-block;
+}
+
+/* Done step */
+.resume-step-row.done .resume-step-label {
+  font-size: 15px;
+  font-weight: 500;
+  color: #333D4B;
+  letter-spacing: -0.2px;
+}
+
+.resume-step-row.done .resume-step-status {
+  font-size: 14px;
+  font-weight: 500;
+  color: #2E9E6B;
+  letter-spacing: -0.2px;
+}
+
+/* In-progress step */
+.resume-step-row.in-progress .resume-step-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #173B35;
+  letter-spacing: -0.2px;
+}
+
+.resume-step-row.in-progress .resume-step-status {
+  font-size: 14px;
+  font-weight: 700;
+  color: #173B35;
+  letter-spacing: -0.2px;
+}
+
+/* Waiting step */
+.resume-step-row.waiting .resume-step-label {
+  font-size: 15px;
+  font-weight: 400;
+  color: #B0B8C1;
+  letter-spacing: -0.2px;
+}
+
+.resume-step-row.waiting .resume-step-status {
+  display: none;
+}
+
+/* 12h Expiration Notice Box */
+.resume-expire-box {
+  background-color: #ECEFF1;
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+}
+
+.resume-clock-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+#resumeExpireNotice {
+  font-size: 13px;
+  color: #4E5968;
+  letter-spacing: -0.2px;
+  line-height: 1.4;
+}
+
+/* CTA Container */
+.resume-cta-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding-bottom: 6px;
+}
+
+.resume-proceed-btn {
+  width: 100%;
+  height: 54px;
+  background-color: #1E5C47;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.resume-proceed-btn:hover {
+  background-color: #164636;
+}
+
+.resume-proceed-btn:active {
+  background-color: #12382B;
+}
+
+.resume-restart-link {
+  background: none;
+  border: none;
+  padding: 8px 0;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: #8B95A1;
+  text-decoration: underline;
+  cursor: pointer;
+  letter-spacing: -0.2px;
+  font-family: inherit;
+}
+
+.resume-restart-link:hover {
+  color: #4E5968;
+}
+
+/* ========================================================
+   검진 결과 불러오기 진행 화면 (Checkup Loading Screen)
+   ======================================================== */
+#screenProgress {
+  background-color: #F2F4F6;
+  padding: 0 24px 20px 24px;
+  display: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+
+#screenProgress.active {
+  display: flex;
+}
+
+.s08-title-zone {
+  margin-top: 40px;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.s08-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #173B35;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+.s08-desc {
+  font-size: 15px;
+  font-weight: 400;
+  color: #4E5968;
+  line-height: 1.5;
+  margin: 8px 0 0 0;
+  letter-spacing: -0.2px;
+}
+
+.s08-character-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 24px;
+  flex: 1;
+}
+
+.s08-character-img {
+  width: 72%;
+  max-width: 270px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.s08-under-char-text {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #173B35;
+  margin: 14px 0 20px 0;
+  letter-spacing: -0.3px;
+}
+
+.s08-progress-card {
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.s08-step-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  transition: all 0.25s ease;
+}
+
+.s08-step-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.s08-step-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.s08-check-svg {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #1E5C47;
+  padding: 3px;
+  box-sizing: border-box;
+}
+
+.s08-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid #DBE3E0;
+  border-top-color: #1E5C47;
+  border-radius: 50%;
+  animation: s08SpinnerRotate 0.8s linear infinite;
+  display: inline-block;
+  box-sizing: border-box;
+}
+
+@keyframes s08SpinnerRotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.s08-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #EEF0F2;
+  display: inline-block;
+}
+
+/* Step State: done (완료) */
+.s08-step-row.done .s08-step-label {
+  font-size: 15px;
+  font-weight: 500;
+  color: #333D4B;
+  letter-spacing: -0.2px;
+}
+
+.s08-step-row.done .s08-step-status {
+  font-size: 14px;
+  font-weight: 500;
+  color: #2E9E6B;
+  letter-spacing: -0.2px;
+}
+
+/* Step State: in-progress (진행 중) */
+.s08-step-row.in-progress .s08-step-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #173B35;
+  letter-spacing: -0.2px;
+}
+
+.s08-step-row.in-progress .s08-step-status {
+  font-size: 14px;
+  font-weight: 700;
+  color: #173B35;
+  letter-spacing: -0.2px;
+}
+
+/* Step State: waiting (대기) */
+.s08-step-row.waiting .s08-step-label {
+  font-size: 15px;
+  font-weight: 400;
+  color: #B0B8C1;
+  letter-spacing: -0.2px;
+}
+
+.s08-step-row.waiting .s08-step-status {
+  font-size: 14px;
+  font-weight: 400;
+  color: #B0B8C1;
+  letter-spacing: -0.2px;
+}

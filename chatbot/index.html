@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>
+  // Next.js redirects /chat/ to /chat. Keep relative assets inside /chat/.
+  if (location.pathname === '/chat') {
+    const base = document.createElement('base');
+    base.href = '/chat/';
+    document.head.appendChild(base);
+  }
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#7EDCF1">
+<title>HARU AI 루루 챗봇</title>
+<meta name="claude:search" content="건강검진 기록 헬퍼 앱 HARU의 AI 루루 챗봇 화면 프로토타입. 처음 안내 화면, 검진결과 활용 동의 바텀시트, 추천 질문이 있는 빈 대화 화면, 답변 작성 중, 수치 게이지가 있는 답변, 오류와 다시 시도 상태를 모바일 웹으로 보여준다. 하트 모양 캐릭터와 하늘색에서 보라색으로 흐르는 그라데이션이 특징인 메신저형 채팅 UI.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="stage">
+  <main class="phone" id="app" aria-live="polite">
+
+    <!-- S-04-05-1 · 처음 안내 화면 -->
+    <section class="screen intro" id="screen-intro" hidden>
+      <header class="topbar">
+        <button class="icon-btn" data-action="back" aria-label="뒤로가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h1 class="topbar-title">AI 루루</h1>
+        <span class="icon-btn-spacer"></span>
+      </header>
+      <div class="scroll-area">
+        <div class="hero">
+          <div class="hero-art"><i class="bubble b1"></i><i class="bubble b2"></i><img class="ruru" src="assets/ruru.svg" alt="" width="150" height="185"></div>
+          <h2 class="hero-title">검진결과가 궁금할 때,<br>AI루루에게 편하게 물어보세요</h2>
+          <p class="hero-sub">시작하기 전에 AI가 어떻게 답변하는지 알려드릴게요</p>
+        </div>
+
+        <h3 class="sec-title">이런 걸 도와드려요</h3>
+        <ul class="feature-list">
+          <li><span class="f-ico ok"><svg viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z"/><path d="M10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.6v.1"/></svg></span><div><b>검진 용어·수치 설명</b><span>어려운 검사 이름과 판정 기준을 쉽게 풀어드려요</span></div></li>
+          <li><span class="f-ico ok"><svg viewBox="0 0 24 24"><path d="M6 18c0-7 5-12 13-12 0 8-5 13-12 13"/><path d="M6 18l7-7"/></svg></span><div><b>생활 관리 방법</b><span>바로 실천할 수 있는 습관을 1~2가지 알려드려요</span></div></li>
+          <li><span class="f-ico ok"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 12.5h6M9 16h4"/></svg></span><div><b>진료 전 질문 정리</b><span>병원에서 확인할 내용을 미리 정리해 드려요</span></div></li>
+        </ul>
+
+        <h3 class="sec-title">이렇게 답변해요</h3>
+        <div class="carousel" id="intro-carousel" tabindex="0" aria-label="답변 방식 예시">
+          <article class="ex-card">
+            <div class="ex-art mine">
+              <span class="ex-q">공복혈당 105, 괜찮아요?</span>
+              <div class="ex-a"><img src="assets/ruru.svg" alt=""><div><b>11/16 검진 기준 경계 범위에요</b><span class="mini-gauge"><i></i><i></i><i></i><em></em></span><s></s><s class="short"></s></div></div>
+            </div>
+            <div class="ex-body"><span class="tag">내 검진 결과 반영</span><b>내 결과에 맞춰 답해요</b><p>검진 결과 활용에 동의하면 질문과 관련된 항목·판정·검진일을 참고해요</p></div>
+          </article>
+          <article class="ex-card">
+            <div class="ex-art general">
+              <span class="ex-q">공복혈당이 뭐예요?</span>
+              <div class="ex-a"><img src="assets/ruru.svg" alt=""><div><b>공복상태 혈액 속 포도당 양이에요</b><s></s><s class="short"></s></div></div>
+            </div>
+            <div class="ex-body"><span class="tag grey">일반 건강정보</span><b>용어 설명을 제공해요</b><p>동의하지 않았거나 검진 결과가 없다면, 용어 설명과 간단한 건강 가이드를 받아볼 수 있어요</p></div>
+          </article>
+        </div>
+        <div class="dots" id="intro-dots"><button aria-label="첫 번째 예시" class="on"></button><button aria-label="두 번째 예시"></button></div>
+
+        <h3 class="sec-title">이건 답할 수 없어요</h3>
+        <ul class="feature-list">
+          <li><span class="f-ico no"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span><div><b>질환 진단·발병 예측</b><span>확인이 필요한 범위만 알려줘요</span></div></li>
+          <li><span class="f-ico no"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span><div><b>약 처방·복용 변경</b><span>의료진·약사와 상담해 주세요</span></div></li>
+          <li><span class="f-ico no"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span><div><b>응급 상황 판단</b><span>가슴 통증·호흡곤란이 있으면 바로 119에 연락하세요</span></div></li>
+        </ul>
+        <ul class="notes">
+          <li>답변은 생성형 AI가 만들어요. 오류가 있을 수 있어요.</li>
+          <li>대화는 90일 후 자동으로 삭제돼요.</li>
+          <li>대화 내용은 AI 학습에 사용하지 않아요.</li>
+        </ul>
+      </div>
+      <div class="bottom-cta"><button class="btn-primary" data-action="start">AI 루루 시작하기</button></div>
+    </section>
+
+    <!-- S-04-05 ~ S-04-08 · 채팅 (빈 상태 = 홈, 대화 중 = 채팅) -->
+    <section class="screen chat is-empty" id="screen-chat" hidden>
+      <header class="topbar">
+        <button class="icon-btn" data-action="back" aria-label="뒤로가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h1 class="topbar-title">AI 루루</h1>
+        <button class="icon-btn" data-action="menu" aria-label="메뉴" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 7h12M6 12h12M6 17h12"/></svg></button>
+      </header>
+      <div class="menu" id="menu" role="menu" hidden>
+        <button role="menuitem" data-action="new-chat">새 대화 시작</button>
+        <button role="menuitem" data-action="consent-settings">검진결과 활용 동의 설정</button>
+        <button role="menuitem" data-action="show-intro">AI 루루 안내 보기</button>
+      </div>
+
+      <div class="scroll-area" id="chat-scroll">
+        <div class="hero home-hero">
+          <div class="hero-art"><i class="bubble b1"></i><i class="bubble b2"></i><img class="ruru" src="assets/ruru.svg" alt="" width="150" height="185"></div>
+          <h2 class="hero-title">어려운 의학용어, 검진 결과<br>무엇이든 AI루루가 답해드려요</h2>
+          <p class="mode-chip" id="mode-chip"></p>
+        </div>
+        <div class="suggest">
+          <h3 class="suggest-title">이런 걸 많이 물어봐요</h3>
+          <div id="suggest-list"></div>
+        </div>
+        <div class="thread" id="thread"></div>
+      </div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="input-pill">
+          <label for="msg" class="sr-only">메시지</label>
+          <textarea id="msg" rows="1" maxlength="500" enterkeyhint="send"></textarea>
+          <button type="submit" class="send" aria-label="보내기" disabled><svg viewBox="0 0 24 24"><path d="M12 18V6M7 10.5L12 6l5 4.5"/></svg></button>
+        </div>
+        <p class="disclaimer">AI 답변은 오류가 있을 수 있어요.<br>정확한 판단은 의료진의 확인이 필요해요.</p>
+      </form>
+    </section>
+
+    <!-- S-04-02 · 검진정보 있을 때 동의 바텀시트 -->
+    <div class="sheet-wrap" id="consent" hidden>
+      <div class="dim" data-action="close-sheet"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+        <span class="handle"></span>
+        <h2 id="consent-title">AI 루루를 시작하려면 동의가 필요해요</h2>
+        <ul class="sheet-bullets">
+          <li>생성형 AI가 건강검진 결과를 보고 답변을 만들어요</li>
+          <li>대화는 90일 후 자동 삭제돼요</li>
+          <li>대화 내용은 AI 학습에 쓰지 않아요</li>
+        </ul>
+        <div class="consent-row">
+          <label class="check"><input type="checkbox" id="consent-checkup"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>[선택] 검진 결과를 활용한 맞춤 답변 동의</span></label>
+          <button class="chev" data-action="consent-detail" aria-label="약관 상세 보기"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <button class="btn-primary" id="consent-go" data-action="consent-agree" disabled>동의하고 시작하기</button>
+        <p class="sheet-foot">동의하지않으면 이용할 수 없어요</p>
+      </div>
+    </div>
+
+
+    <!-- 공통 약관 상세 (공통 약관 상세 UI.svg). 본문: Notion P-07-20 AI 챗봇 동의문 2번 -->
+    <section class="screen terms" id="screen-terms" role="dialog" aria-modal="true" aria-labelledby="terms-title" hidden>
+      <header class="topbar terms-bar">
+        <button class="icon-btn" data-action="terms-close" aria-label="뒤로가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h1 class="topbar-title">약관상세</h1>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <div class="scroll-area terms-body">
+        <h2 id="terms-title" class="terms-title">[선택] 검진 결과를 활용한 맞춤 답변 동의</h2>
+        <p class="terms-date">시행일: 2026년 12월 1일</p>
+        <p class="terms-lead">HARU(이하 “회사”)는 AI 챗봇에서 회원의 건강검진 결과를 반영한 답변을 제공하기 위하여 「개인정보보호법」 제23조에 따라 아래와 같이 민감정보(건강정보)를 처리하고자 합니다.</p>
+        <table class="terms-table">
+          <thead><tr><th scope="col">고지 항목</th><th scope="col">내용</th></tr></thead>
+          <tbody>
+              <tr><th scope="row">처리 주체</th><td>HARU</td></tr>
+              <tr><th scope="row">요청 시점</th><td>AI 챗봇 첫 진입 시 별도로 받습니다. 회원가입 단계에서 받지 않습니다.</td></tr>
+              <tr><th scope="row">이용 목적</th><td>AI 챗봇이 질문과 관련된 회원의 건강검진 결과를 반영하여 맞춤 답변 제공</td></tr>
+              <tr><th scope="row">이용 항목</th><td>질문과 관련된 검진 항목, 판정 결과, 검진일. 검진 기록 전체를 이용하지 않습니다.</td></tr>
+              <tr><th scope="row">외부 처리</th><td>답변 생성에 필요한 질문과 관련 검진 항목만 AI 서비스 사업자에게 전달합니다. 회원 식별자와 검진 기록 전체는 전달하지 않습니다. 수탁자: Google LLC(Google Cloud), 위탁 업무: AI 답변 생성 및 대화 정보 보관.</td></tr>
+              <tr><th scope="row">보유·이용기간</th><td>맞춤 답변이 포함된 대화는 작성일로부터 90일 후 자동 파기. 검진 정보의 보유기간은 3-2. 건강검진 정보 수집·이용 동의를 따릅니다.</td></tr>
+              <tr><th scope="row">AI 학습 이용</th><td>검진 정보와 대화 내용을 AI 모델 학습에 이용하지 않습니다.</td></tr>
+              <tr><th scope="row">동의 거부</th><td>동의를 거부할 수 있으며, 거부하는 경우 AI 챗봇을 이용할 수 없습니다. 건강검진 결과 요약·상세 조회는 동의 여부와 관계없이 이용할 수 있습니다.</td></tr>
+              <tr><th scope="row">철회 방법</th><td>마이페이지 또는 고객지원 이메일(aa8028962@gmail.com)로 철회를 요청할 수 있습니다.</td></tr>
+              <tr><th scope="row">철회 시 처리</th><td>맞춤 답변 제공을 즉시 중단하고, 일반·개인화 대화 전체와 대화에 직접 입력한 건강정보, 관련 문맥·캐시를 지체 없이 삭제합니다. 회원 상태와 검진 정보는 유지합니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="terms-foot"><button class="btn-terms" data-action="terms-close">확인</button></div>
+    </section>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+  </main>
+
+  <!-- 데모 패널 (데스크톱 미리보기 전용, 폰 화면 밖) -->
+  <aside class="demo" id="demo">
+    <b>데모 설정</b>
+    <label class="demo-user">테스트 유저 <select id="demo-user"></select></label>
+    <div class="demo-user-info" id="demo-user-info"></div>
+    <label><input type="checkbox" id="demo-fail"> 다음 답변 실패시키기</label>
+    <button data-action="demo-reset">처음부터 다시 보기</button>
+    <p>✨ <b>실제 Gemini AI 루루 연결됨</b><br>(설정: <code>js/config.js</code>)</p>
+  </aside>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/mock-users.js"></script>
+<script src="js/agent.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
