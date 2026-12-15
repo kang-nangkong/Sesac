@@ -1,0 +1,9 @@
+{
+  "name": "haru-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HARU AI 루루 챗봇 모바일 웹 + Gemini 중계 서버",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}
