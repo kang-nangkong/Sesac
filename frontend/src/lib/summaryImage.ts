@@ -77,6 +77,7 @@ export function isValidDetailValue(val: any): boolean {
   return (
     s !== '' &&
     s !== '-' &&
+    s !== '—' &&
     s !== '정보 없음' &&
     s !== '정보없음' &&
     s !== 'null' &&
@@ -85,35 +86,56 @@ export function isValidDetailValue(val: any): boolean {
 }
 
 /**
+ * 세부 검진 항목의 판정 불가 여부 검사
+ */
+export function isDetailItemUnavailable(item: DetailItemInput): boolean {
+  const ev = (item.evaluation || '').trim();
+  if (!ev) return false;
+  return (
+    ev === '판정보류' ||
+    ev === '판정불가' ||
+    ev === '확인불가' ||
+    ev === '미측정' ||
+    ev === '정보 없음' ||
+    ev === '정보없음' ||
+    ev.includes('보류') ||
+    ev.includes('불가')
+  );
+}
+
+/**
  * 세부 검진 항목의 비정상 여부 검사
  * 세부 검진 항목은 주의, 경계 없이 정상, 비정상만 노출한다.
  */
 export function isDetailItemAbnormal(item: DetailItemInput): boolean {
+  // 1. 판정 불가/보류 항목은 비정상이 아님
+  if (isDetailItemUnavailable(item)) return false;
+
+  // 2. 명시적 boolean 플래그가 있는 경우 우선 적용
   if (item.isNormal === false) return true;
+  if (item.isNormal === true) return false;
+
   const ev = (item.evaluation || '').trim();
   if (!ev) return false;
+
+  // 3. 명시적 정상 판정값 (과체중은 한국 비만학회/국가검진 기준 비만전단계로 '정상' 범주)
+  if (ev === '정상' || ev === '과체중' || ev === '음성') return false;
+
+  // 4. 비정상 판정값 검사 (단순 include로 인한 정상/비정상 왜곡 방지)
   return (
     ev === '비정상' ||
     ev === '주의' ||
     ev === '경계' ||
     ev === '질환의심' ||
     ev === '양성' ||
-    ev.startsWith('비정상')
-  );
-}
-
-/**
- * 세부 검진 항목의 판정 불가 여부 검사
- */
-export function isDetailItemUnavailable(item: DetailItemInput): boolean {
-  const ev = (item.evaluation || '').trim();
-  return (
-    ev === '판정보류' ||
-    ev === '판정불가' ||
-    ev === '확인불가' ||
-    ev === '미측정' ||
-    ev.includes('보류') ||
-    ev.includes('불가')
+    ev === '낮음(주의)' ||
+    ev === '높음(주의)' ||
+    ev === '감소(주의)' ||
+    ev === '복부비만 주의' ||
+    ev === '비만' ||
+    ev.startsWith('비정상') ||
+    ev.includes('양성') ||
+    ev.includes('+')
   );
 }
 
