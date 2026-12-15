@@ -402,12 +402,6 @@ function showScreen(screenId) {
   if (screenId === "screenAnalyzing") {
     screenId = "screenProgress";
   }
-  if (screenId === "screenSplash02") {
-    setSplashSlide(2, false);
-    screenId = "screenSplash01";
-  } else if (screenId === "screenSplash01") {
-    setSplashSlide(1, false);
-  }
   if (screenId === "screenAuthPending") {
     screenId = "screenAuthWaiting";
     const authWaitingEl = document.getElementById("screenAuthWaiting");
@@ -416,7 +410,9 @@ function showScreen(screenId) {
     const authWaitingEl = document.getElementById("screenAuthWaiting");
     if (authWaitingEl) authWaitingEl.classList.remove("is-s05");
   }
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".screen").forEach(s => {
+    s.classList.remove("active", "slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
+  });
   const target = document.getElementById(screenId);
   if (target) {
     target.classList.add("active");
@@ -700,11 +696,11 @@ function initEventListeners() {
     btnProceedBsTerms.addEventListener("click", handleProceedSignupTerms);
   }
 
-  // S-00-02 스플래시 화면 버튼 연동 및 슬라이드 전환
+  // S-00-02 개별 스플래시 화면 버튼 연동 및 좌우 슬라이드 전환
   const btnSplashNext = document.getElementById("btnSplashNext");
   if (btnSplashNext) {
     btnSplashNext.addEventListener("click", () => {
-      setSplashSlide(2, true);
+      transitionSplash(1, 2);
     });
   }
 
@@ -715,31 +711,46 @@ function initEventListeners() {
     });
   }
 
-  // S-00-02 스플래시 좌우 스와이프 제스처 연동
-  const splashWrapper = document.getElementById("splashCarouselWrapper");
-  if (splashWrapper) {
+  // S-00-02 스플래시 좌우 스와이프 제스처 연동 (splash01 & splash02)
+  const splash01El = document.getElementById("screenSplash01");
+  if (splash01El) {
     let touchStartX = 0;
     let touchStartY = 0;
-    splashWrapper.addEventListener("touchstart", (e) => {
+    splash01El.addEventListener("touchstart", (e) => {
       if (e.touches && e.touches[0]) {
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
       }
     }, { passive: true });
 
-    splashWrapper.addEventListener("touchend", (e) => {
+    splash01El.addEventListener("touchend", (e) => {
       if (e.changedTouches && e.changedTouches[0]) {
-        const touchEndX = e.changedTouches[0].clientX;
-        const touchEndY = e.changedTouches[0].clientY;
-        const diffX = touchEndX - touchStartX;
-        const diffY = touchEndY - touchStartY;
-        // 가로 스와이프 감지
-        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
-          if (diffX < 0 && currentSplashSlide === 1) {
-            setSplashSlide(2, true);
-          } else if (diffX > 0 && currentSplashSlide === 2) {
-            setSplashSlide(1, true);
-          }
+        const diffX = e.changedTouches[0].clientX - touchStartX;
+        const diffY = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(diffX) > Math.abs(diffY) && diffX < -40) {
+          transitionSplash(1, 2);
+        }
+      }
+    }, { passive: true });
+  }
+
+  const splash02El = document.getElementById("screenSplash02");
+  if (splash02El) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    splash02El.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches[0]) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    splash02El.addEventListener("touchend", (e) => {
+      if (e.changedTouches && e.changedTouches[0]) {
+        const diffX = e.changedTouches[0].clientX - touchStartX;
+        const diffY = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(diffX) > Math.abs(diffY) && diffX > 40) {
+          transitionSplash(2, 1);
         }
       }
     }, { passive: true });
@@ -1241,37 +1252,68 @@ function closeTermsModal() {
   }
 }
 
-// ---------------- S-00-02 스플래시 슬라이더 제어 ----------------
-let currentSplashSlide = 1;
+// ---------------- S-00-02 개별 스플래시 화면 제어 및 부드러운 좌우 슬라이드 전환 ----------------
+let isSplashTransitioning = false;
+
+function transitionSplash(fromSlide, toSlide) {
+  if (isSplashTransitioning) return;
+  const s01 = document.getElementById("screenSplash01");
+  const s02 = document.getElementById("screenSplash02");
+  if (!s01 || !s02) return;
+
+  isSplashTransitioning = true;
+
+  if (fromSlide === 1 && toSlide === 2) {
+    // S-00-02_splash01이 왼쪽으로 밀려 나가고(-100%), S-00-02_splash02가 오른쪽에서 자연스럽게 들어옴(100% -> 0%)
+    s01.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
+    s02.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
+
+    s01.classList.add("active", "slide-out-left");
+    s02.classList.add("active", "slide-in-right");
+
+    STATE.currentScreen = "screenSplash02";
+    updateCurrentScreenDisplay("screenSplash02");
+
+    setTimeout(() => {
+      s01.classList.remove("active", "slide-out-left");
+      s02.classList.remove("slide-in-right");
+      isSplashTransitioning = false;
+    }, 420);
+  } else if (fromSlide === 2 && toSlide === 1) {
+    // S-00-02_splash02가 오른쪽으로 밀려 나가고(100%), S-00-02_splash01이 왼쪽에서 자연스럽게 들어옴(-100% -> 0%)
+    s01.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
+    s02.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
+
+    s02.classList.add("active", "slide-out-right");
+    s01.classList.add("active", "slide-in-left");
+
+    STATE.currentScreen = "screenSplash01";
+    updateCurrentScreenDisplay("screenSplash01");
+
+    setTimeout(() => {
+      s02.classList.remove("active", "slide-out-right");
+      s01.classList.remove("slide-in-left");
+      isSplashTransitioning = false;
+    }, 420);
+  } else {
+    isSplashTransitioning = false;
+  }
+}
 
 function setSplashSlide(slideNum, animated = true) {
-  currentSplashSlide = slideNum;
-  const track = document.getElementById("splashCarouselTrack");
-  const btnNext = document.getElementById("btnSplashNext");
-  const btnStart = document.getElementById("btnSplashStart");
-
-  if (track) {
-    track.style.transition = animated ? "transform 0.42s cubic-bezier(0.25, 1, 0.5, 1)" : "none";
-    if (slideNum === 1) {
-      track.style.transform = "translateX(0%)";
+  if (slideNum === 2) {
+    if (animated) {
+      transitionSplash(1, 2);
     } else {
-      track.style.transform = "translateX(-50%)";
+      showScreen("screenSplash02");
+    }
+  } else {
+    if (animated) {
+      transitionSplash(2, 1);
+    } else {
+      showScreen("screenSplash01");
     }
   }
-
-  if (btnNext && btnStart) {
-    if (slideNum === 1) {
-      btnNext.style.display = "flex";
-      btnStart.style.display = "none";
-    } else {
-      btnNext.style.display = "none";
-      btnStart.style.display = "flex";
-    }
-  }
-
-  const screenKey = slideNum === 1 ? "screenSplash01" : "screenSplash02";
-  STATE.currentScreen = screenKey;
-  updateCurrentScreenDisplay(screenKey);
 }
 
 // ---------------- S-00-01 BS: 회원가입 약관 동의 인터랙션 & 핸들러 ----------------
@@ -2114,6 +2156,16 @@ async function triggerDevTestCase(testCase, subCase = null) {
   try {
     // 1. 처음부터 보기 / 신규 가입
     if (testCase === "reset_intro") {
+      if (subCase === "splash01") {
+        showScreen("screenSplash01");
+        showToast("스플래시 1 (S-00-02_splash01) 화면으로 이동했습니다.");
+        return;
+      }
+      if (subCase === "splash02") {
+        showScreen("screenSplash02");
+        showToast("스플래시 2 (S-00-02_splash02) 화면으로 이동했습니다.");
+        return;
+      }
       try {
         await fetch("/api/auth/logout", { method: "POST" });
       } catch (e) {}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>HARU 하루 - 맞춤 건강검진 케어</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=20261215_03">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261215_07">
 </head>
 <body>
 
@@ -62,52 +62,78 @@
         </div>
       </section>
 
-      <!-- S-00-02_splash01: 스플래시 화면 (슬라이드 1 & 2 일러스트 슬라이드 및 텍스트) -->
-      <section class="screen screen-splash" id="screenSplash01">
+      <!-- S-00-02_splash01: 첫 번째 스플래시 화면 -->
+      <section class="screen screen-splash screen-splash01" id="screenSplash01">
         <div class="splash-header-zone">
           <h1 class="splash-title">검진 결과를 연동해 주세요</h1>
           <p class="splash-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
         </div>
 
-        <div class="splash-carousel-wrapper" id="splashCarouselWrapper">
-          <div class="splash-carousel-track" id="splashCarouselTrack">
-            <!-- 슬라이드 1 -->
-            <div class="splash-slide-item" id="splashSlideItem1">
-              <div class="splash-graphic-container">
-                <img src="/static/splash/slide_01.png" alt="어렴풋이 알고 있던 용어를 이해하기 쉽게" class="splash-graphic-img">
-              </div>
-              <div class="splash-content-zone">
-                <h2 class="splash-headline">어렴풋이 알고 있던 용어를<br>이해하기 쉽게</h2>
-                <p class="splash-subdesc">결과지 속 낯선용어, 쉬운 말로 풀어드려요</p>
-              </div>
-            </div>
-
-            <!-- 슬라이드 2 -->
-            <div class="splash-slide-item" id="splashSlideItem2">
-              <div class="splash-graphic-container">
-                <img src="/static/splash/slide_02.png" alt="검진기관의 주요 지표를 한눈에 요약" class="splash-graphic-img">
-              </div>
-              <div class="splash-content-zone">
-                <h2 class="splash-headline">검진기관의 주요 지표를<br>한눈에 요약</h2>
-                <p class="splash-subdesc">많은 정보들을 한눈에 보기 쉽게</p>
-              </div>
-            </div>
+        <!-- S-00-02_splash01 전용 독립 멀티 레이어 메인 비주얼 영역 (화면 높이 약 27~58%) -->
+        <div class="splash01-visual-stage">
+          <!-- ① 혈압 카드 (화면 왼쪽 가장자리에 붙여 배치, 너비 약 60%) -->
+          <div class="splash01-card-bp">
+            <img src="/static/splash/splash01_card_bp.png" alt="혈압 주의 138/86 mmHg" class="splash01-img-bp">
           </div>
+
+          <!-- ② 하트 캐릭터 (종이와 돋보기를 들고 있는 하트 캐릭터 원본 에셋, 너비 약 44%, z-index 상위) -->
+          <div class="splash01-char-heart">
+            <img src="/static/splash/splash01_character_heart.png" alt="하루 하트 캐릭터" class="splash01-img-heart">
+          </div>
+
+          <!-- ③ 총콜레스테롤 카드 (캐릭터 하단, 화면 왼쪽 약 23% 시작, 오른쪽 끝까지 이어짐, 너비 약 77%) -->
+          <div class="splash01-card-cholesterol">
+            <img src="/static/splash/splash01_card_cholesterol.png" alt="총콜레스테롤 정상 180 mg/dL" class="splash01-img-cholesterol">
+          </div>
+        </div>
+
+        <!-- 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) -->
+        <div class="splash-content-zone splash01-content-zone">
+          <h2 class="splash-headline">어렴풋이 알고 있던 용어를<br>이해하기 쉽게</h2>
+          <p class="splash-subdesc">결과지 속 낯선용어, 쉬운 말로 풀어드려요</p>
         </div>
 
         <div class="splash-bottom-cta">
           <button type="button" class="btn btn-primary splash-btn" id="btnSplashNext">
             다음
           </button>
-          <button type="button" class="btn btn-primary splash-btn" id="btnSplashStart" style="display: none;">
+          <div class="home-indicator"></div>
+        </div>
+      </section>
+
+      <!-- S-00-02_splash02: 두 번째 스플래시 화면 -->
+      <section class="screen screen-splash screen-splash02" id="screenSplash02">
+        <div class="splash-header-zone">
+          <h1 class="splash-title">검진 결과를 연동해 주세요</h1>
+          <p class="splash-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
+        </div>
+
+        <!-- S-00-02_splash02 전용 독립 멀티 레이어 메인 비주얼 영역 (화면 상단 약 19% 시작) -->
+        <div class="splash02-visual-stage">
+          <!-- ① 세부 검진 항목 카드 (화면 가로 중앙, 너비 약 48%, 상단 약 19%) -->
+          <div class="splash02-card-report">
+            <img src="/static/splash/splash02_report_card.png" alt="세부 검진 항목" class="splash02-img-report">
+          </div>
+
+          <!-- ② 하트 캐릭터 (검진표 좌하단 겹치며 돋보기로 가리키는 느낌, 너비 약 44%, z-index 상위) -->
+          <div class="splash02-char-heart">
+            <img src="/static/splash/splash01_character_heart.png" alt="하루 하트 캐릭터" class="splash02-img-heart">
+          </div>
+        </div>
+
+        <!-- 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) -->
+        <div class="splash-content-zone splash02-content-zone">
+          <h2 class="splash-headline">검진기관의 주요 지표를<br>한눈에 요약</h2>
+          <p class="splash-subdesc">많은 정보들을 한눈에 보기 쉽게</p>
+        </div>
+
+        <div class="splash-bottom-cta">
+          <button type="button" class="btn btn-primary splash-btn" id="btnSplashStart">
             동의하고 시작하기
           </button>
           <div class="home-indicator"></div>
         </div>
       </section>
-
-      <!-- S-00-02_splash02: 기존 screen ID 호환용 (숨김 처리) -->
-      <section class="screen screen-splash" id="screenSplash02" style="display: none !important;"></section>
 
       <!-- S-00-08: 가입 이어하기 화면 -->
       <section class="screen" id="screenResume">
@@ -722,13 +748,20 @@
       <div class="dev-group-title">테스트 케이스 목록 (10종)</div>
 
       <!-- 1. 처음부터 보기 / 신규 가입 -->
-      <button type="button" class="dev-scenario-btn" data-test-case="reset_intro">
-        <div class="case-header">
-          <span class="case-badge">1</span>
-          <span class="case-title">처음부터 보기 / 신규 가입</span>
+      <div class="dev-scenario-composite">
+        <button type="button" class="dev-scenario-btn composite-trigger" data-test-case="reset_intro">
+          <div class="case-header">
+            <span class="case-badge">1</span>
+            <span class="case-title">처음부터 보기 / 신규 가입</span>
+          </div>
+          <span class="scenario-desc">세션 정리 후 초기 인트로 화면(S-00-01)에서 신규 가입 시작</span>
+        </button>
+        <div class="sub-cases-bar">
+          <button type="button" class="sub-case-btn active-sub" data-sub-case="intro" title="인트로 화면으로 이동">📱 인트로 (S-00-01)</button>
+          <button type="button" class="sub-case-btn" data-sub-case="splash01" title="스플래시 1단계로 이동">🌿 스플래시 1</button>
+          <button type="button" class="sub-case-btn" data-sub-case="splash02" title="스플래시 2단계로 이동">🔍 스플래시 2</button>
         </div>
-        <span class="scenario-desc">세션 정리 후 초기 인트로 화면(S-00-01)에서 신규 가입 시작</span>
-      </button>
+      </div>
 
       <!-- 2. 기존 회원 로그인 -->
       <button type="button" class="dev-scenario-btn" data-test-case="existing_user">
@@ -829,6 +862,6 @@
   {% endif %}
 </div>
 
-<script src="/static/js/app.js?v=20261215_03"></script>
+<script src="/static/js/app.js?v=20261215_06"></script>
 </body>
 </html>

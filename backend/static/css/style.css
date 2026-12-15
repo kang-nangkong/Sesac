@@ -644,7 +644,7 @@ body {
 }
 
 /* ==========================================================================
-   S-00-02: 스플래시 화면 (splash01, splash02 캐러셀 슬라이드)
+   S-00-02: 스플래시 화면 (splash01, splash02 개별 스플래시 화면)
    ========================================================================== */
 .screen-splash {
   background: linear-gradient(180deg, #48A28C 0%, #A4D3BE 100%);
@@ -656,23 +656,70 @@ body {
   box-sizing: border-box;
   display: none;
   flex-direction: column;
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   overflow: hidden;
   user-select: none;
+  z-index: 5;
 }
 
 .screen-splash.active {
   display: flex;
-  animation: splashFadeIn 0.35s ease-in-out forwards;
 }
 
-@keyframes splashFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* 좌우 슬라이드 전환 애니메이션 (온보딩 슬라이드) */
+.screen-splash.slide-out-left {
+  display: flex !important;
+  animation: splashSlideOutLeft 0.42s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+.screen-splash.slide-in-right {
+  display: flex !important;
+  animation: splashSlideInRight 0.42s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+.screen-splash.slide-out-right {
+  display: flex !important;
+  animation: splashSlideOutRight 0.42s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+.screen-splash.slide-in-left {
+  display: flex !important;
+  animation: splashSlideInLeft 0.42s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+.screen-splash01.slide-out-left,
+.screen-splash01.slide-in-right,
+.screen-splash01.slide-out-right,
+.screen-splash01.slide-in-left,
+.screen-splash02.slide-out-left,
+.screen-splash02.slide-in-right,
+.screen-splash02.slide-out-right,
+.screen-splash02.slide-in-left {
+  display: block !important;
+}
+
+@keyframes splashSlideOutLeft {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+@keyframes splashSlideInRight {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes splashSlideOutRight {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes splashSlideInLeft {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(0); }
 }
 
 /* 상단 텍스트 영역 */
@@ -700,56 +747,35 @@ body {
   margin: 0;
 }
 
-/* 슬라이더 / 캐러셀 영역 */
-.splash-carousel-wrapper {
+/* 바디 영역 (일러스트 그래픽 + 타이틀 텍스트) */
+.splash-body-zone {
   flex: 1;
   width: 100%;
-  overflow: hidden;
-  position: relative;
-  display: flex;
-  align-items: center;
-  touch-action: pan-y;
-  padding-bottom: 78px; /* 하단 CTA 버튼 높이 공간 확보 */
-  box-sizing: border-box;
-}
-
-.splash-carousel-track {
-  display: flex;
-  width: 200%;
-  height: 100%;
-  transition: transform 0.42s cubic-bezier(0.25, 1, 0.5, 1);
-  will-change: transform;
-}
-
-.splash-slide-item {
-  width: 50%;
-  height: 100%;
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 20px;
+  padding: 0 20px 78px; /* 하단 CTA 버튼 높이 공간 확보 */
   box-sizing: border-box;
+  touch-action: pan-y;
 }
 
 /* 일러스트 그래픽 영역 */
 .splash-graphic-container {
   width: 100%;
-  max-width: 330px;
+  max-width: 350px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .splash-graphic-img {
   width: 100%;
   height: auto;
-  max-height: 280px;
+  max-height: 340px;
   object-fit: contain;
   display: block;
-  border-radius: 16px;
   pointer-events: none;
 }
 
@@ -760,18 +786,18 @@ body {
 }
 
 .splash-headline {
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 800;
   color: #0E3628;
-  line-height: 1.36;
-  letter-spacing: -0.022em;
+  line-height: 1.34;
+  letter-spacing: -0.025em;
   margin: 0 0 8px 0;
 }
 
 .splash-subdesc {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
-  color: #265543;
+  color: #24503E;
   line-height: 1.4;
   letter-spacing: -0.01em;
   margin: 0;
@@ -783,7 +809,7 @@ body {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 12px 20px 24px;
+  padding: 12px 18px 24px;
   background: linear-gradient(180deg, rgba(164, 211, 190, 0) 0%, rgba(164, 211, 190, 0.88) 40%, #A4D3BE 100%);
   z-index: 10;
   display: flex;
@@ -793,7 +819,7 @@ body {
 
 .splash-btn {
   width: 100%;
-  height: 54px;
+  height: 56px;
   border-radius: 14px;
   background-color: #1E5C47;
   color: #FFFFFF;
@@ -802,10 +828,239 @@ body {
   border: none;
   cursor: pointer;
   box-shadow: 0 4px 16px rgba(30, 92, 71, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+/* ==========================================================================
+   S-00-02_splash01 전용 독립 멀티 레이어 메인 비주얼 스타일
+   ========================================================================== */
+.screen-splash01 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  z-index: 5;
+}
+
+.screen-splash01.active {
+  display: block;
+}
+
+/* 상단 텍스트 영역 */
+.screen-splash01 .splash-header-zone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 48px 24px 0;
+  z-index: 10;
+}
+
+/* 메인 비주얼: 화면 높이의 약 27~58% 영역 */
+.splash01-visual-stage {
+  position: absolute;
+  top: 27%;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 31%;
+  min-height: 240px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ① 혈압 카드 (화면 왼쪽 가장자리에 붙여 배치, 너비 약 60%) */
+.splash01-card-bp {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 59.5%;
+  z-index: 1;
+}
+
+.splash01-img-bp {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+/* ② 하트 캐릭터 (종이와 돋보기를 들고 있는 하트 캐릭터 원본 에셋, 너비 약 44%, z-index 혈압 카드 앞) */
+.splash01-char-heart {
+  position: absolute;
+  top: 3.5%;
+  left: 44%;
+  width: 44%;
+  z-index: 3;
+}
+
+.splash01-img-heart {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+/* ③ 총콜레스테롤 카드 (캐릭터 하단, 화면 왼쪽 약 23% 시작, 오른쪽 끝까지 이어짐, 너비 약 77%) */
+.splash01-card-cholesterol {
+  position: absolute;
+  bottom: 0;
+  left: 23%;
+  width: 77%;
+  right: 0;
+  z-index: 2;
+}
+
+.splash01-img-cholesterol {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+/* 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) */
+.splash01-content-zone {
+  position: absolute;
+  top: 61%;
+  left: 0;
+  right: 0;
+  width: 100%;
+  text-align: center;
+  padding: 0 20px;
+  box-sizing: border-box;
+  z-index: 5;
+}
+
+.splash01-content-zone .splash-headline {
+  font-size: 23px;
+  font-weight: 800;
+  color: #0E3628;
+  line-height: 1.34;
+  letter-spacing: -0.025em;
+  margin: 0 0 10px 0;
+}
+
+.splash01-content-zone .splash-subdesc {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #24503E;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* ==========================================================================
+   S-00-02_splash02 전용 독립 멀티 레이어 메인 비주얼 스타일
+   ========================================================================== */
+.screen-splash02 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  z-index: 5;
+}
+
+.screen-splash02.active {
+  display: block;
+}
+
+/* 상단 텍스트 영역 */
+.screen-splash02 .splash-header-zone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 48px 24px 0;
+  z-index: 10;
+}
+
+/* 메인 비주얼: 화면 상단 약 19% 시작, 높이 약 38% */
+.splash02-visual-stage {
+  position: absolute;
+  top: 19%;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 38%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ① 세부 검진 항목 카드 (화면 가로 중앙, 너비 약 48%, 높이 약 35%, 흰색 배경 및 둥근 모서리) */
+.splash02-card-report {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 48%;
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  z-index: 1;
+}
+
+.splash02-img-report {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+/* ② 하트 캐릭터 (검진표 좌하단 겹치며 돋보기로 가리키는 느낌, 너비 약 44%, z-index 상위) */
+.splash02-char-heart {
+  position: absolute;
+  top: 45%;
+  left: 7%;
+  width: 44%;
+  z-index: 3;
+}
+
+.splash02-img-heart {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+/* 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) */
+.splash02-content-zone {
+  position: absolute;
+  top: 61%;
+  left: 0;
+  right: 0;
+  width: 100%;
+  text-align: center;
+  padding: 0 20px;
+  box-sizing: border-box;
+  z-index: 5;
+}
+
+.splash02-content-zone .splash-headline {
+  font-size: 23px;
+  font-weight: 800;
+  color: #0E3628;
+  line-height: 1.34;
+  letter-spacing: -0.025em;
+  margin: 0 0 10px 0;
+}
+
+.splash02-content-zone .splash-subdesc {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #24503E;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin: 0;
 }
 
 .splash-btn:active {
