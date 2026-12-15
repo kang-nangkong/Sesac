@@ -319,7 +319,19 @@ ${checkupContext}
     };
   }
 
+  // 서버가 깨진 답변 JSON 을 못 읽고 원문을 글로 넘긴 경우, 여기서 한 번 더 고쳐 읽는다 (js/reply-repair.js)
+  function repairRaw(raw) {
+    const R = window.HaruReplyRepair;
+    if (!R) return raw;
+    const whole = typeof raw === 'string' ? raw : [raw.title, raw.text].filter(v => typeof v === 'string').join('\n');
+    if (!R.looksLikeReplyJson(whole)) return raw;
+    const j = R.parseReply(whole);
+    if (!j) return raw;
+    return Object.assign({}, j, { source: j.source ? String(j.source).replace(/^\s*출처\s*[:：]\s*/, '') : undefined });
+  }
+
   function normalize(raw) {
+    raw = repairRaw(raw);
     if (typeof raw === 'string') return { text: raw };
     return {
       title: raw.title,
