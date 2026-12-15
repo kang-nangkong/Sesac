@@ -375,7 +375,6 @@ const SCREEN_NAMES = {
   screenResultEmpty: "S-01-11 검진 결과 0건 안내",
   screenFetchError: "S-01-09 검진 결과 조회 실패",
   screenSaveError: "S-01-10 검진 데이터 저장 실패",
-  screenDashboard: "대시보드 / 메인 리포트",
   popupExpired: "인증 유효시간(4:30) 만료 팝업"
 };
 
@@ -524,11 +523,11 @@ function checkExistingSession() {
         sessionStorage.removeItem("haru_checkup_retrieving");
         const rec = data.health_record?.record;
         const isEmpty = data.health_record?.is_empty_result || !rec;
-        renderDashboard(data.user, rec, isEmpty);
         if (isEmpty) {
           showScreen("screenResultEmpty");
         } else {
-          showScreen("screenDashboard");
+          const host = window.location.hostname || "localhost";
+          window.location.href = window.HARU_SUMMARY_URL || `http://${host}:3000/summary`;
         }
         logDev(`✨ 기존 로그인 세션 복원 (${data.user.name || '회원'})`);
         return;
@@ -1127,35 +1126,7 @@ function initEventListeners() {
     showScreen("screenIdentityInput");
   });
 
-  document.getElementById("btnLogoutUser").addEventListener("click", () => {
-    fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    STATE.userId = null;
-    STATE.registrationId = null;
-    localStorage.removeItem("haru_registration_id");
-    localStorage.removeItem("haru_user_id");
-    showScreen("screenIntro");
-    logDev("로그아웃 완료");
-  });
-
-  // 12. AI 개인화 동의 버튼 (챗봇 첫 진입 시 동의)
-  document.getElementById("btnAgreeAiConsent").addEventListener("click", () => {
-    if (!STATE.userId) return;
-    fetch(`/api/user/${STATE.userId}/ai-consent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ agreed: true })
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.success) {
-        document.getElementById("aiConsentBanner").style.display = "none";
-        showToast("AI 맞춤 건강상담 이용 동의가 완료되었습니다.");
-        logDev("✨ [선택] AI 맞춤 답변 이용 동의 저장 완료");
-      }
-    });
-  });
-
-  // 13. 우측 테스트 케이스 목록 클릭 핸들러 바인딩
+  // 12. 우측 테스트 케이스 목록 클릭 핸들러 바인딩
   document.querySelectorAll("[data-test-case]").forEach(el => {
     el.addEventListener("click", (e) => {
       // 만약 sub-case 버튼을 눌렀다면 이벤트 버블링으로 부모가 처리하지 않도록 방지
@@ -1607,7 +1578,6 @@ async function handleProceedSignupTerms() {
     if (data.action === "LOGIN_EXISTING") {
       logDev(`✅ 기존 정상 회원 확인 (${data.user.user_id}) → 대시보드 직행`);
       STATE.userId = data.user.user_id;
-      renderDashboard(data.user, data.checkup_record, data.is_empty_result);
       if (data.is_empty_result) {
         showScreen("screenResultEmpty");
       } else {
@@ -1954,7 +1924,6 @@ async function handleCheckupSuccess(data) {
   if (isEmpty) {
     // 0건일 때: 분석을 완료로 표시하지 않고 기존 결과 없음 안내 화면으로 이동
     logDev(`🔍 조회 성공 · 검진결과 0건 (선택한 조회 기간에 결과 없음) → 0건 결과 안내 화면`);
-    renderDashboard(user, null, true);
     await delay(700);
     showScreen("screenResultEmpty");
     return;
@@ -1979,8 +1948,6 @@ async function handleCheckupSuccess(data) {
   const orgStr = rec.organization_name || "지정 검진센터";
   const completeMetaEl = document.getElementById("completeCheckupMeta");
   if (completeMetaEl) completeMetaEl.innerText = `${formattedDate} · ${orgStr}`;
-
-  renderDashboard(user, rec, false);
 
   // 결과 분석 진행 애니메이션 유지 후 완료 처리
   await delay(800);
@@ -2063,82 +2030,11 @@ async function handleRetrySave() {
     if (data.is_empty_result) {
       showScreen("screenResultEmpty");
     } else {
-      renderDashboard(data.user, data.checkup_record, false);
       showScreen("screenComplete");
     }
     logDev("✅ 저장 재시도 성공 및 정상 회원 전환 완료");
   } catch (err) {
     alert("저장 오류: " + err.message);
-  }
-}
-
-// ---------------- 대시보드 렌더링 ----------------
-function renderDashboard(user, checkup, isEmpty) {
-  if (!user) return;
-  const userName = user.name || "회원";
-  const nameSpan = document.getElementById("dashUserName");
-  if (nameSpan) {
-    nameSpan.innerText = userName;
-  } else {
-    document.getElementById("dashUserGreeting").innerText = `${userName}님의 건강검진 리포트`;
-  }
-
-  if (isEmpty || !checkup) {
-    document.getElementById("dashCheckupMeta").innerText = "선택한 조회 기간에 결과 없음";
-    document.getElementById("dashBpVal").innerHTML = `- / - <span style="font-size:14px; color:#8B95A1;">mmHg</span>`;
-    document.getElementById("dashGlucoseVal").innerHTML = `- <span style="font-size:14px; color:#8B95A1;">mg/dL</span>`;
-    document.getElementById("dashCholVal").innerHTML = `- / - <span style="font-size:14px; color:#8B95A1;">mg/dL</span>`;
-    document.getElementById("dashWaistVal").innerText = `- cm`;
-    document.getElementById("dashBmiVal").innerText = `-`;
-    return;
-  }
-
-  const dateStr = checkup.checkup_date || "-";
-  const orgStr = checkup.organization_name || "일반검진";
-  document.getElementById("dashCheckupMeta").innerText = `${dateStr} · ${orgStr}`;
-  
-  // 혈압
-  if (checkup.systolic && checkup.diastolic) {
-    document.getElementById("dashBpVal").innerHTML = `${checkup.systolic} / ${checkup.diastolic} <span style="font-size:14px; font-weight:500; color:#8B95A1;">mmHg</span>`;
-  } else if (checkup.blood_pressure_raw) {
-    document.getElementById("dashBpVal").innerHTML = `${checkup.blood_pressure_raw} <span style="font-size:14px; font-weight:500; color:#8B95A1;">mmHg</span>`;
-  } else {
-    document.getElementById("dashBpVal").innerHTML = `- / - <span style="font-size:14px; font-weight:500; color:#8B95A1;">mmHg</span>`;
-  }
-
-  // 공복혈당
-  if (checkup.fasting_blood_glucose != null) {
-    document.getElementById("dashGlucoseVal").innerHTML = `${checkup.fasting_blood_glucose} <span style="font-size:14px; font-weight:500; color:#8B95A1;">mg/dL</span>`;
-  } else {
-    document.getElementById("dashGlucoseVal").innerHTML = `- <span style="font-size:14px; font-weight:500; color:#8B95A1;">mg/dL</span>`;
-  }
-
-  // 총콜레스테롤 / LDL
-  const tc = checkup.total_cholesterol != null ? checkup.total_cholesterol : "-";
-  const ldl = checkup.ldl_cholesterol != null ? checkup.ldl_cholesterol : "-";
-  document.getElementById("dashCholVal").innerHTML = `${tc} / ${ldl} <span style="font-size:14px; font-weight:500; color:#8B95A1;">mg/dL</span>`;
-
-  // 허리둘레 / BMI
-  document.getElementById("dashWaistVal").innerText = checkup.waist != null ? `${checkup.waist} cm` : `- cm`;
-  document.getElementById("dashBmiVal").innerText = checkup.bmi != null ? `${checkup.bmi}` : `-`;
-
-  // 상태 배지 업데이트
-  const bpBadge = document.getElementById("bpStatusBadge");
-  if (bpBadge) {
-    const evalBp = checkup.evaluations?.bp_eval;
-    bpBadge.innerText = evalBp || "확인";
-  }
-
-  const glucoseBadge = document.getElementById("glucoseStatusBadge");
-  if (glucoseBadge) {
-    const evalGlu = checkup.evaluations?.glucose_eval;
-    glucoseBadge.innerText = evalGlu || "확인";
-  }
-
-  const cholBadge = document.getElementById("cholStatusBadge");
-  if (cholBadge) {
-    const evalLipid = checkup.evaluations?.lipid_eval;
-    cholBadge.innerText = evalLipid || "확인";
   }
 }
 
@@ -2207,9 +2103,13 @@ async function triggerDevTestCase(testCase, subCase = null) {
         STATE.userId = loginData.user.user_id;
         localStorage.setItem("haru_user_id", STATE.userId);
         localStorage.removeItem("haru_registration_id");
-        renderDashboard(loginData.user, loginData.checkup_record, loginData.is_empty_result);
         showToast("기존 회원으로 정상 로그인되었습니다.");
-        showScreen("screenDashboard");
+        if (loginData.is_empty_result) {
+          showScreen("screenResultEmpty");
+        } else {
+          const host = window.location.hostname || "localhost";
+          window.location.href = window.HARU_SUMMARY_URL || `http://${host}:3000/summary`;
+        }
       } else {
         alert("기존 회원 로그인 실패");
       }
