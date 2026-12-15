@@ -59,7 +59,6 @@ body {
 /* App Wrapper for Desktop vs Mobile */
 .app-layout-wrapper {
   display: flex;
-  align-items: flex-start;
   justify-content: center;
   align-items: center;
   width: 100%;
