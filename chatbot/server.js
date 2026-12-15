@@ -15,6 +15,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { parseReply, looksLikeReplyJson } = require('./js/reply-repair.js');
 
 const ROOT = __dirname;
 
@@ -147,20 +148,32 @@ function finalText(raw) {
   return last;
 }
 
+function cleanSource(v) {
+  return v ? String(v).replace(/^\s*출처\s*[:：]\s*/, '') : undefined;
+}
+
 // 에이전트 답을 화면 형식 { title, text, gauge, source, followUps } 로 맞춘다
+// 형식이 살짝 깨진 JSON(따옴표 누락 등)도 js/reply-repair.js 가 고쳐 읽는다.
 function toReply(answer) {
-  const s = answer.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  const a = s.indexOf('{'), b = s.lastIndexOf('}');
-  if (a !== -1 && b > a) {
-    try {
-      const j = JSON.parse(s.slice(a, b + 1));
-      if (j && typeof j === 'object' && (j.text || j.title)) {
-        return { title: j.title || undefined, text: String(j.text || ''), gauge: j.gauge || null, source: j.source ? String(j.source).replace(/^\s*출처\s*[:：]\s*/, '') : undefined, followUps: Array.isArray(j.followUps) ? j.followUps : [] };
-      }
-    } catch { /* JSON 아님 → 아래에서 글로 처리 */ }
+  const j = parseReply(answer);
+  if (j) {
+    return { title: j.title || undefined, text: String(j.text || ''), gauge: j.gauge || null, source: cleanSource(j.source), followUps: Array.isArray(j.followUps) ? j.followUps : [] };
   }
   const lines = answer.trim().split('\n');
   return { title: lines[0].replace(/^#+\s*|\*\*/g, '').trim(), text: lines.slice(1).join('\n').trim(), gauge: null, followUps: [] };
+}
+
+// 배포된 서버(예전 버전)가 깨진 JSON 을 글로 넘겨준 응답을 다시 화면 형식으로 고친다 (로컬 중계용)
+function repairUpstream(body, req) {
+  let obj; try { obj = JSON.parse(body); } catch { return body; }
+  if (!obj || typeof obj !== 'object' || obj.error) return body;
+  const whole = [obj.title, obj.text].filter((v) => typeof v === 'string').join('\n');
+  if (!looksLikeReplyJson(whole)) return body;
+  const j = parseReply(whole);
+  if (!j) return body;
+  console.warn('[HARU] 깨진 답변 JSON 을 보정했어요');
+  const gauge = keepGauge(req && req.message, j.gauge) ? j.gauge : null;
+  return JSON.stringify({ title: j.title || undefined, text: String(j.text || ''), gauge, source: cleanSource(j.source), followUps: Array.isArray(j.followUps) ? j.followUps : [] });
 }
 
 async function askAgent(req) {
@@ -225,7 +238,8 @@ http.createServer((req, res) => {
       return readJson(req, 100000).then(async (body) => {
         const r = await fetch(CHAT_UPSTREAM + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS + 10000) });
         res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(await r.text());
+        const text = await r.text();
+        res.end(r.ok ? repairUpstream(text, body) : text);
       }).catch((e) => { console.warn('[HARU] upstream 실패:', e.message); send(res, 502, { error: 'agent failed' }); });
     }
     if (!AGENT_ENGINE || !AGENT_LOCATION) return send(res, 502, { error: 'HARU_AGENT_ENGINE not set' });
