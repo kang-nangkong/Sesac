@@ -102,3 +102,25 @@ def test_api_full_http_flow(client):
     la_data = login_again.get_json()
     assert la_data["action"] == "LOGIN_EXISTING"
     assert la_data["user"]["user_id"] == user_id
+
+def test_dev_setup_scenario_and_reset(client):
+    # 1. seed_existing_user
+    res = client.post("/api/dev/setup-scenario", json={"scenario": "seed_existing_user"})
+    assert res.status_code == 200
+    assert res.get_json()["success"] is True
+
+    # 2. prepare_pending
+    res2 = client.post("/api/dev/setup-scenario", json={"scenario": "prepare_pending", "step": "waiting_auth"})
+    assert res2.status_code == 200
+    assert res2.get_json()["registration_id"] is not None
+
+    # 3. expire_12h
+    res3 = client.post("/api/dev/setup-scenario", json={"scenario": "expire_12h"})
+    assert res3.status_code == 200
+    assert res3.get_json()["is_expired"] is True
+
+    # 4. reset dev data
+    res4 = client.post("/api/dev/reset")
+    assert res4.status_code == 200
+    assert res4.get_json()["success"] is True
+

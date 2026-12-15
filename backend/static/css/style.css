@@ -644,7 +644,177 @@ body {
 }
 
 /* ==========================================================================
-   S-00-02: 검진 결과 연동 동의 화면 (To-be Matching)
+   S-00-02: 스플래시 화면 (splash01, splash02 캐러셀 슬라이드)
+   ========================================================================== */
+.screen-splash {
+  background: linear-gradient(180deg, #48A28C 0%, #A4D3BE 100%);
+  padding: 0 !important;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  display: none;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.screen-splash.active {
+  display: flex;
+  animation: splashFadeIn 0.35s ease-in-out forwards;
+}
+
+@keyframes splashFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 상단 텍스트 영역 */
+.splash-header-zone {
+  padding: 48px 24px 8px;
+  z-index: 5;
+  box-sizing: border-box;
+}
+
+.splash-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0E3628;
+  line-height: 1.35;
+  letter-spacing: -0.022em;
+  margin: 0 0 6px 0;
+}
+
+.splash-subtitle {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #234E3E;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* 슬라이더 / 캐러셀 영역 */
+.splash-carousel-wrapper {
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  touch-action: pan-y;
+  padding-bottom: 78px; /* 하단 CTA 버튼 높이 공간 확보 */
+  box-sizing: border-box;
+}
+
+.splash-carousel-track {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  transition: transform 0.42s cubic-bezier(0.25, 1, 0.5, 1);
+  will-change: transform;
+}
+
+.splash-slide-item {
+  width: 50%;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+/* 일러스트 그래픽 영역 */
+.splash-graphic-container {
+  width: 100%;
+  max-width: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.splash-graphic-img {
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  object-fit: contain;
+  display: block;
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+/* 설명 문구 텍스트 영역 */
+.splash-content-zone {
+  text-align: center;
+  margin-top: 4px;
+}
+
+.splash-headline {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0E3628;
+  line-height: 1.36;
+  letter-spacing: -0.022em;
+  margin: 0 0 8px 0;
+}
+
+.splash-subdesc {
+  font-size: 14px;
+  font-weight: 500;
+  color: #265543;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* 하단 버튼 영역 */
+.splash-bottom-cta {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 20px 24px;
+  background: linear-gradient(180deg, rgba(164, 211, 190, 0) 0%, rgba(164, 211, 190, 0.88) 40%, #A4D3BE 100%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.splash-btn {
+  width: 100%;
+  height: 54px;
+  border-radius: 14px;
+  background-color: #1E5C47;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(30, 92, 71, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.splash-btn:active {
+  transform: scale(0.98);
+  background-color: #164636;
+}
+
+/* ==========================================================================
+   S-00-02 (레거시): 검진 결과 연동 동의 화면
    ========================================================================== */
 #screenTermsSlide {
   background-color: #F2F4F6;
@@ -1938,20 +2108,32 @@ body {
   flex: 1;
   background-color: #1A202C;
   border-radius: var(--radius-shape);
-  /* Round 15 */
   padding: 24px;
   color: #E2E8F0;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   max-width: 440px;
+  max-height: 860px;
+  overflow-y: auto;
   line-height: 150%;
   letter-spacing: var(--letter-spacing-base);
+}
+
+.dev-controls-panel::-webkit-scrollbar {
+  width: 6px;
+}
+.dev-controls-panel::-webkit-scrollbar-track {
+  background: #1A202C;
+}
+.dev-controls-panel::-webkit-scrollbar-thumb {
+  background: #4A5568;
+  border-radius: 3px;
 }
 
 .dev-panel-title {
   font-size: 16px;
   font-weight: 800;
   color: #48BB78;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1959,12 +2141,65 @@ body {
   letter-spacing: var(--letter-spacing-base);
 }
 
+.dev-panel-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background-color: rgba(72, 187, 120, 0.2);
+  border: 1px solid #48BB78;
+  color: #68D391;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
 .dev-panel-desc {
   font-size: 12px;
   color: #A0AEC0;
   line-height: 150%;
   letter-spacing: var(--letter-spacing-base);
+  margin-bottom: 14px;
+}
+
+/* Status Card: 현재 선택된 케이스 & 현재 화면 */
+.test-status-card {
+  background-color: #0F172A;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 12px 14px;
   margin-bottom: 16px;
+}
+
+.test-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.test-status-row:last-child {
+  margin-bottom: 0;
+}
+
+.test-status-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94A3B8;
+}
+
+.test-status-value {
+  font-size: 12px;
+  font-weight: 700;
+  color: #F8FAFC;
+  max-width: 250px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.test-status-value.highlight {
+  color: #38BDF8;
 }
 
 .dev-scenario-group {
@@ -1988,7 +2223,6 @@ body {
   background-color: #2D3748;
   border: 1px solid #4A5568;
   border-radius: var(--radius-shape);
-  /* Round 15 */
   color: #EDF2F7;
   font-size: 13px;
   font-weight: 500;
@@ -1997,7 +2231,7 @@ body {
   margin-bottom: 8px;
   transition: all 0.15s;
   font-family: var(--font-sans);
-  line-height: 150%;
+  line-height: 140%;
   letter-spacing: var(--letter-spacing-base);
 }
 
@@ -2006,23 +2240,112 @@ body {
   border-color: #48BB78;
 }
 
+.dev-scenario-btn.is-active-case {
+  background-color: #1E293B;
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 1px #38BDF8, 0 4px 12px rgba(56, 189, 248, 0.2);
+}
+
+.case-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.case-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: #4A5568;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.case-badge.danger {
+  background-color: #E53E3E;
+}
+
+.case-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
 .dev-scenario-btn .scenario-desc {
   display: block;
   font-size: 11px;
   color: #A0AEC0;
   margin-top: 2px;
-  line-height: 150%;
+  line-height: 140%;
+  padding-left: 26px;
+}
+
+/* Sub-cases Bar for item 6 */
+.dev-scenario-composite {
+  margin-bottom: 8px;
+}
+
+.dev-scenario-composite .dev-scenario-btn {
+  margin-bottom: 4px;
+}
+
+.sub-cases-bar {
+  display: flex;
+  gap: 6px;
+  padding: 0 4px 6px 4px;
+}
+
+.sub-case-btn {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #CBD5E1;
+  background-color: #1E293B;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+
+.sub-case-btn:hover {
+  background-color: #334155;
+  color: #FFFFFF;
+  border-color: #38BDF8;
+}
+
+.sub-case-btn.active-sub {
+  background-color: #0369A1;
+  border-color: #38BDF8;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 1px #38BDF8;
+}
+
+.btn-danger-case {
+  background-color: #4A1D1D;
+  border-color: #742A2A;
+}
+
+.btn-danger-case:hover {
+  background-color: #742A2A;
+  border-color: #E53E3E;
 }
 
 .dev-status-box {
   background-color: #0D1117;
   border-radius: var(--radius-shape);
-  /* Round 15 */
   padding: 12px;
   font-family: monospace;
   font-size: 11px;
   color: #79C0FF;
-  max-height: 180px;
+  max-height: 160px;
   overflow-y: auto;
   margin-top: 12px;
   line-height: 150%;
@@ -2044,6 +2367,7 @@ body {
   }
 }
 
+/* Responsive: 실제 모바일 화면 너비에서는 숨김 */
 @media (max-width: 860px) {
   .app-layout-wrapper {
     flex-direction: column;
@@ -2051,8 +2375,7 @@ body {
   }
 
   .dev-controls-panel {
-    max-width: 420px;
-    width: 100%;
+    display: none !important;
   }
 }
 

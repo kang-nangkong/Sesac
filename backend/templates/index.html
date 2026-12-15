@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>HARU 하루 - 맞춤 건강검진 케어</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261215_03">
 </head>
 <body>
 
@@ -62,121 +62,52 @@
         </div>
       </section>
 
-      <!-- S-00-02: Checkup Connect & Terms Agreement Screen -->
-      <section class="screen" id="screenTermsSlide">
-        <div class="s00-header-zone">
-          <h1 class="s00-screen-title">검진 결과를 연동해 주세요</h1>
-          <p class="s00-screen-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
+      <!-- S-00-02_splash01: 스플래시 화면 (슬라이드 1 & 2 일러스트 슬라이드 및 텍스트) -->
+      <section class="screen screen-splash" id="screenSplash01">
+        <div class="splash-header-zone">
+          <h1 class="splash-title">검진 결과를 연동해 주세요</h1>
+          <p class="splash-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
         </div>
 
-        <!-- Central Illustration Card (slide_01 -> slide_02 carousel) -->
-        <div class="s00-card-carousel">
-          <div class="s00-carousel-track" id="slideCarouselTrack">
-            <!-- Slide 1 -->
-            <div class="s00-slide-item">
-              <div class="s00-slide-bg">
-                <img src="/static/card/slide_01.png" alt="검진결과 연동 안내 일러스트" class="s00-slide-img">
-                <div class="s00-slide-caption">
-                  <h3 class="s00-caption-title">어렴풋이 알고 있던 용어를 이해하기 쉽게</h3>
-                  <p class="s00-caption-subtitle">결과지 속 낯선용어, 쉬운 말로 풀어드려요</p>
-                </div>
+        <div class="splash-carousel-wrapper" id="splashCarouselWrapper">
+          <div class="splash-carousel-track" id="splashCarouselTrack">
+            <!-- 슬라이드 1 -->
+            <div class="splash-slide-item" id="splashSlideItem1">
+              <div class="splash-graphic-container">
+                <img src="/static/splash/slide_01.png" alt="어렴풋이 알고 있던 용어를 이해하기 쉽게" class="splash-graphic-img">
+              </div>
+              <div class="splash-content-zone">
+                <h2 class="splash-headline">어렴풋이 알고 있던 용어를<br>이해하기 쉽게</h2>
+                <p class="splash-subdesc">결과지 속 낯선용어, 쉬운 말로 풀어드려요</p>
               </div>
             </div>
-            <!-- Slide 2 -->
-            <div class="s00-slide-item">
-              <div class="s00-slide-bg">
-                <img src="/static/card/slide_02.png?v=20261214" alt="세부 검진 항목 안내 일러스트" class="s00-slide-img">
-                <div class="s00-slide-caption">
-                  <h3 class="s00-caption-title">세부 검진 항목을 한눈에 쉽게</h3>
-                  <p class="s00-caption-subtitle">검진기관 판정을 기준으로 꼼꼼하게 알려드려요</p>
-                </div>
+
+            <!-- 슬라이드 2 -->
+            <div class="splash-slide-item" id="splashSlideItem2">
+              <div class="splash-graphic-container">
+                <img src="/static/splash/slide_02.png" alt="검진기관의 주요 지표를 한눈에 요약" class="splash-graphic-img">
               </div>
-            </div>
-          </div>
-          <!-- Pagination Dots inside the card bottom -->
-          <div class="s00-slide-dots">
-            <span class="s00-dot pill active" id="slideDot0"></span>
-            <span class="s00-dot circle" id="slideDot1"></span>
-          </div>
-        </div>
-
-        <!-- Terms Agreement Card (White Card) -->
-        <div class="s00-terms-card">
-          <!-- 전체 동의 -->
-          <div class="s00-terms-all-row" id="itemAgreeAll">
-            <div class="s00-circle-check" id="cbAgreeAll">
-              <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="1.5 5.5 5 9 12.5 1.5"></polyline>
-              </svg>
-            </div>
-            <span class="s00-agree-all-text">전체 동의</span>
-          </div>
-
-          <div class="s00-terms-divider"></div>
-
-          <!-- 개별 약관 목록 -->
-          <div class="s00-terms-list">
-            <!-- 1. [필수] 서비스 이용약관 -->
-            <div class="s00-term-row" id="rowTermService">
-              <div class="s00-term-left" id="itemTermService">
-                <span class="s00-check-icon" id="cbTermService">
-                  <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="1.5 5.5 5 9 12.5 1.5"></polyline>
-                  </svg>
-                </span>
-                <span class="s00-term-text" id="textTermService">[필수] 서비스 이용약관</span>
+              <div class="splash-content-zone">
+                <h2 class="splash-headline">검진기관의 주요 지표를<br>한눈에 요약</h2>
+                <p class="splash-subdesc">많은 정보들을 한눈에 보기 쉽게</p>
               </div>
-              <button type="button" class="s00-term-arrow" id="btnViewTermsService" aria-label="서비스 이용약관 상세 보기">
-                <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="1 1 7 7 1 13"></polyline>
-                </svg>
-              </button>
-            </div>
-
-            <!-- 2. [필수] 개인정보 처리 안내 (회원정보·본인확인) -->
-            <div class="s00-term-row" id="rowTermPrivacy">
-              <div class="s00-term-left" id="itemTermPrivacy">
-                <span class="s00-check-icon" id="cbTermPrivacy">
-                  <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="1.5 5.5 5 9 12.5 1.5"></polyline>
-                  </svg>
-                </span>
-                <span class="s00-term-text" id="textTermPrivacy">[필수] 개인정보 처리 안내 (회원정보·본인확인)</span>
-              </div>
-              <button type="button" class="s00-term-arrow" id="btnViewTermsPrivacy" aria-label="개인정보 처리 안내 상세 보기">
-                <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="1 1 7 7 1 13"></polyline>
-                </svg>
-              </button>
-            </div>
-
-            <!-- 3. [필수] 건강검진 정보 수집·이용 -->
-            <div class="s00-term-row" id="rowTermCheckup">
-              <div class="s00-term-left" id="itemTermCheckup">
-                <span class="s00-check-icon" id="cbTermCheckup">
-                  <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="1.5 5.5 5 9 12.5 1.5"></polyline>
-                  </svg>
-                </span>
-                <span class="s00-term-text" id="textTermCheckup">[필수] 건강검진 정보 수집·이용</span>
-              </div>
-              <button type="button" class="s00-term-arrow" id="btnViewTermsCheckup" aria-label="건강검진 정보 수집·이용 상세 보기">
-                <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="1 1 7 7 1 13"></polyline>
-                </svg>
-              </button>
             </div>
           </div>
         </div>
 
-        <!-- 하단 CTA 버튼 -->
-        <div class="s00-bottom-cta">
-          <button type="button" class="btn btn-primary s00-btn-proceed disabled" id="btnProceedTerms" disabled>
+        <div class="splash-bottom-cta">
+          <button type="button" class="btn btn-primary splash-btn" id="btnSplashNext">
+            다음
+          </button>
+          <button type="button" class="btn btn-primary splash-btn" id="btnSplashStart" style="display: none;">
             동의하고 시작하기
           </button>
           <div class="home-indicator"></div>
         </div>
       </section>
+
+      <!-- S-00-02_splash02: 기존 screen ID 호환용 (숨김 처리) -->
+      <section class="screen screen-splash" id="screenSplash02" style="display: none !important;"></section>
 
       <!-- S-00-08: 가입 이어하기 화면 -->
       <section class="screen" id="screenResume">
@@ -352,13 +283,13 @@
         <div class="s01-auth-row">
           <div class="s01-auth-item selected" id="pillKakaoAuth" data-login-type="1">
             <div class="s01-auth-square">
-              <img src="/static/design_assets/kakao.png" alt="카카오톡" class="s01-auth-img">
+              <img src="/static/auth/kakao.png" alt="카카오톡" class="s01-auth-img">
             </div>
             <span class="s01-auth-name">카카오톡</span>
           </div>
           <div class="s01-auth-item" id="pillNaverAuth" data-login-type="6">
             <div class="s01-auth-square">
-              <img src="/static/design_assets/naver.png" alt="네이버" class="s01-auth-img">
+              <img src="/static/auth/naver.png" alt="네이버" class="s01-auth-img">
             </div>
             <span class="s01-auth-name">네이버</span>
           </div>
@@ -419,7 +350,7 @@
         </div>
 
         <div class="s03-cert-box">
-          <img src="/static/design_assets/certification.png" alt="본인 인증을 진행해주세요" class="s03-cert-img">
+          <img src="/static/auth/certification.png" alt="본인 인증을 진행해주세요" class="s03-cert-img">
         </div>
 
         <div class="s03-timeline">
@@ -620,7 +551,7 @@
         <span class="bs-agree-all-text">전체 동의</span>
       </div>
 
-      <!-- 개별 약관 목록 -->
+      <!-- 개별 약관 목록 (4개 필수 약관) -->
       <div class="bs-terms-list">
         <!-- 1. [필수] 서비스 이용약관 동의 -->
         <div class="bs-term-item" id="rowBsTermService">
@@ -650,6 +581,40 @@
             <span class="bs-term-text" id="textBsTermChatbot">[필수] AI 챗봇 이용을 위한 개인정보<br>(건강정보 포함) 수집·이용 동의</span>
           </div>
           <button type="button" class="bs-term-arrow" id="btnViewBsTermChatbot" aria-label="AI 챗봇 개인정보 수집 이용 동의 상세 보기">
+            <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 1 7 7 1 13"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- 3. [필수] 개인정보 처리 안내(회원정보·본인확인) -->
+        <div class="bs-term-item" id="rowBsTermPrivacy">
+          <div class="bs-term-item-left" id="itemBsTermPrivacy">
+            <span class="bs-check-icon" id="cbBsTermPrivacy">
+              <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1.5 5.5 5 9 12.5 1.5"></polyline>
+              </svg>
+            </span>
+            <span class="bs-term-text" id="textBsTermPrivacy">[필수] 개인정보 처리 안내(회원정보·본인확인)</span>
+          </div>
+          <button type="button" class="bs-term-arrow" id="btnViewBsTermPrivacy" aria-label="개인정보 처리 안내 상세 보기">
+            <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 1 7 7 1 13"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- 4. [필수] 건강검진 정보 수집·이용 -->
+        <div class="bs-term-item" id="rowBsTermCheckup">
+          <div class="bs-term-item-left" id="itemBsTermCheckup">
+            <span class="bs-check-icon" id="cbBsTermCheckup">
+              <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1.5 5.5 5 9 12.5 1.5"></polyline>
+              </svg>
+            </span>
+            <span class="bs-term-text" id="textBsTermCheckup">[필수] 건강검진 정보 수집·이용</span>
+          </div>
+          <button type="button" class="bs-term-arrow" id="btnViewBsTermCheckup" aria-label="건강검진 정보 수집·이용 상세 보기">
             <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="1 1 7 7 1 13"></polyline>
             </svg>
@@ -724,89 +689,146 @@
 
   </div><!-- /mobile-device-container -->
 
-  <!-- Development Mock Controls Panel -->
+  <!-- Test Cases Panel (PC Only) -->
   {% if enable_dev_mock %}
-  <div class="dev-controls-panel">
-    <div class="dev-panel-title">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-      HARU 개발용 테스트 시나리오
+  <aside class="dev-controls-panel" id="testCasesPanel" aria-label="테스트 케이스 패널">
+    <div class="dev-panel-header">
+      <div class="dev-panel-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        테스트 케이스
+        <span class="dev-panel-badge">Mock 모드</span>
+      </div>
+      <p class="dev-panel-desc">
+        항목을 클릭하면 Mock 시나리오 및 상태가 연동되어 해당 화면으로 즉시 전환됩니다. (PC 전용)
+      </p>
     </div>
-    <p class="dev-panel-desc">
-      CANDiY 및 별도 본인확인 모의 응답 시나리오를 선택하여 다양한 예외 상황과 복구 경로를 즉시 검증할 수 있습니다. (개발 환경 전용)
-    </p>
 
+    <!-- Status Card: 선택된 케이스 & 현재 화면 -->
+    <div class="test-status-card" id="testStatusCard">
+      <div class="test-status-row">
+        <span class="test-status-label">선택된 케이스</span>
+        <strong class="test-status-value highlight" id="currentSelectedCaseText">선택 안 됨</strong>
+      </div>
+      <div class="test-status-row">
+        <span class="test-status-label">현재 화면</span>
+        <strong class="test-status-value" id="currentScreenNameText">서비스 인트로 (S-00-01)</strong>
+      </div>
+    </div>
+
+    <!-- Test Cases List (10 Items) -->
     <div class="dev-scenario-group">
-      <div class="dev-group-title">1. 정상 회원 가입 & 결과 처리</div>
-      <button type="button" class="dev-scenario-btn" data-scenario="adult_has_data">
-        ✅ 성인 · 검진 결과 있음 (정상 완료)
-        <span class="scenario-desc">만 19세 이상 + 2026 검진결과(134/86 주의) + 정상 저장</span>
+      <div class="dev-group-title">테스트 케이스 목록 (10종)</div>
+
+      <!-- 1. 처음부터 보기 / 신규 가입 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="reset_intro">
+        <div class="case-header">
+          <span class="case-badge">1</span>
+          <span class="case-title">처음부터 보기 / 신규 가입</span>
+        </div>
+        <span class="scenario-desc">세션 정리 후 초기 인트로 화면(S-00-01)에서 신규 가입 시작</span>
       </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="adult_empty_data">
-        🔍 성인 · 조회 성공 0건 (결과 없음)
-        <span class="scenario-desc">참고치만 존재, 검진 내역 0건 → 정상 회원 전환 및 0건 안내</span>
+
+      <!-- 2. 기존 회원 로그인 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="existing_user">
+        <div class="case-header">
+          <span class="case-badge">2</span>
+          <span class="case-title">기존 회원 로그인</span>
+        </div>
+        <span class="scenario-desc">기존 테스트 회원으로 로그인하여 검진 결과 대시보드로 이동</span>
       </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="existing_user">
-        👤 기존 회원 로그인
-        <span class="scenario-desc">재인증 없이 기 저장된 검진 결과 대시보드로 직행</span>
+
+      <!-- 3. 만 19세 미만 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="minor">
+        <div class="case-header">
+          <span class="case-badge">3</span>
+          <span class="case-title">만 19세 미만</span>
+        </div>
+        <span class="scenario-desc">만 16세 청소년 본인확인 판정 → 가입 제한 화면(S-00-07) 이동</span>
       </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="diff_social">
-        🔀 다른 소셜 계정 신규 가입
-        <span class="scenario-desc">동일인이라도 DI 차단 없이 독립 가입 허용 검증</span>
+
+      <!-- 4. 가입 진행 중 재방문 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="resume">
+        <div class="case-header">
+          <span class="case-badge">4</span>
+          <span class="case-title">가입 진행 중 재방문</span>
+        </div>
+        <span class="scenario-desc">12시간 이내 가입 진행 계정 복원 → 가입 이어하기 화면(S-00-05) 이동</span>
+      </button>
+
+      <!-- 5. 가입 유효시간 만료 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="expired_12h">
+        <div class="case-header">
+          <span class="case-badge">5</span>
+          <span class="case-title">가입 유효시간 만료</span>
+        </div>
+        <span class="scenario-desc">12시간 만료 시뮬레이션 → 만료 토스트 안내 및 초기 화면 복귀</span>
+      </button>
+
+      <!-- 6. 외부 인증 대기·실패·시간 만료 -->
+      <div class="dev-scenario-composite">
+        <button type="button" class="dev-scenario-btn composite-trigger" data-test-case="auth_waiting">
+          <div class="case-header">
+            <span class="case-badge">6</span>
+            <span class="case-title">외부 인증 대기·실패·시간 만료</span>
+          </div>
+          <span class="scenario-desc">CANDiY 1차 인증 발급 및 4분 30초 대기 화면(S-01-03) 이동</span>
+        </button>
+        <div class="sub-cases-bar">
+          <button type="button" class="sub-case-btn active-sub" data-sub-case="waiting" title="간편인증 대기 화면으로 이동">⏳ 대기 (S-01-03)</button>
+          <button type="button" class="sub-case-btn" data-sub-case="failed" title="외부 앱 인증 미완료 에러 시뮬레이션">❌ 미완료 (S-01-05)</button>
+          <button type="button" class="sub-case-btn" data-sub-case="expired" title="4분 30초 만료 팝업 노출">⏱️ 4분 30초 만료</button>
+        </div>
+      </div>
+
+      <!-- 7. 검진 결과 0건 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="empty_checkup">
+        <div class="case-header">
+          <span class="case-badge">7</span>
+          <span class="case-title">검진 결과 0건</span>
+        </div>
+        <span class="scenario-desc">검진 내역 0건 정상 응답 → 결과 없음 화면(S-01-11) 및 정상 회원 등록</span>
+      </button>
+
+      <!-- 8. 검진 조회 실패 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="fetch_failed">
+        <div class="case-header">
+          <span class="case-badge">8</span>
+          <span class="case-title">검진 조회 실패</span>
+        </div>
+        <span class="scenario-desc">공단 시스템 오류(NHIS_SERVER_ERROR) → 점검 안내 화면(S-01-09) 이동</span>
+      </button>
+
+      <!-- 9. 검진 저장 실패 -->
+      <button type="button" class="dev-scenario-btn" data-test-case="save_failed">
+        <div class="case-header">
+          <span class="case-badge">9</span>
+          <span class="case-title">검진 저장 실패</span>
+        </div>
+        <span class="scenario-desc">데이터 저장 오류 시뮬레이션 → 저장 실패 화면(S-01-10) 및 재시도 확인</span>
+      </button>
+
+      <!-- 10. 데이터 모두 삭제 후 초기 상태 -->
+      <button type="button" class="dev-scenario-btn btn-danger-case" id="btnDevResetStorage" data-test-case="reset_storage">
+        <div class="case-header">
+          <span class="case-badge danger">10</span>
+          <span class="case-title">데이터 모두 삭제 후 초기 상태</span>
+        </div>
+        <span class="scenario-desc">확인창 후 테스트 계정 및 Mock 데이터만 삭제하고 초기화면으로 복귀</span>
       </button>
     </div>
 
-    <div class="dev-scenario-group">
-      <div class="dev-group-title">2. 본인확인 및 성인 판정 예외</div>
-      <button type="button" class="dev-scenario-btn" data-scenario="minor">
-        🛑 미성년자 (만 16세 청소년)
-        <span class="scenario-desc">만 19세 미만 판정 → 가입 중단, CANDiY 호출 차단 (S-00-07)</span>
-      </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="identity_fail">
-        ❌ 별도 본인확인 실패
-        <span class="scenario-desc">명의 불일치로 본인확인 실패 처리</span>
-      </button>
-    </div>
-
-    <div class="dev-scenario-group">
-      <div class="dev-group-title">3. CANDiY 1·2차 연동 오류 & 복구</div>
-      <button type="button" class="dev-scenario-btn" data-scenario="auth_pending">
-        ⏳ 외부 앱 인증 미완료
-        <span class="scenario-desc">카카오톡 인증 미완료 안내 및 재시도 허용 (S-01-05)</span>
-      </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="auth_expired">
-        ⏱ 4분 30초 간편인증 만료
-        <span class="scenario-desc">만료 팝업 노출 및 새 1차 요청 안내 (PU.png)</span>
-      </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="fetch_failed">
-        ⚠️ 공단 시스템 조회 실패
-        <span class="scenario-desc">조회 실패 안내 및 가입 미완료 상태 유지 (S-01-09)</span>
-      </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="save_failed">
-        💾 검진 데이터 저장 실패
-        <span class="scenario-desc">정상 회원 전환 보류 및 중복 없이 저장 재시도</span>
-      </button>
-      <button type="button" class="dev-scenario-btn" data-scenario="expired_12h">
-        ⌛ 12시간 가입 진행 만료
-        <span class="scenario-desc">가입 진행 계정 12시간 만료 시 파기 및 처음부터 안내</span>
-      </button>
-    </div>
-
-    <div class="dev-scenario-group">
-      <div class="dev-group-title">데이터 관리</div>
-      <button type="button" class="dev-scenario-btn" id="btnDevResetStorage" style="background:#742A2A; border-color:#9B2C2C;">
-        🗑️ 테스트 저장소 전체 초기화
-      </button>
-    </div>
-
+    <!-- Dev Status Box (Logs) -->
     <div class="dev-status-box" id="devStatusLog">
-      [System] HARU 개발 모드 활성화됨.<br>
-      CANDiY 실제 키 등록 여부: {{ '등록됨' if candiy_has_real_key else '개발용 Mock 어댑터 동작 중' }}<br>
-      대기 중인 요청 로그가 여기에 표시됩니다.
+      [System] HARU 테스트 환경 준비 완료<br>
+      CANDiY 연동: {{ '실제 API 키 등록됨' if candiy_has_real_key else '개발용 Mock 어댑터 동작 중' }}<br>
+      테스트 케이스를 선택하면 동작 로그가 기록됩니다.
     </div>
-  </div>
+  </aside>
   {% endif %}
 </div>
 
-<script src="/static/js/app.js"></script>
+<script src="/static/js/app.js?v=20261215_03"></script>
 </body>
 </html>

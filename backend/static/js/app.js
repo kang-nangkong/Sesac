@@ -361,9 +361,52 @@ function updateS08Progress(step1, step2, step3) {
   setS08Step(3, step3);
 }
 
+// 화면 ID와 사용자 표시 이름 매핑
+const SCREEN_NAMES = {
+  screenIntro: "S-00-01 인트로 / 시작",
+  screenSplash01: "S-00-02_splash01 (검진 결과 연동 안내 1)",
+  screenSplash02: "S-00-02_splash02 (검진 결과 연동 안내 2)",
+  screenResume: "S-00-05 가입 이어하기 안내",
+  screenMinor: "S-00-07 만 19세 미만 제한",
+  screenIdentityInput: "S-01-02 본인확인 정보 입력",
+  screenAuthWaiting: "S-01-03/05 간편인증 대기",
+  screenProgress: "S-01-08 검진 조회 및 분석 진행",
+  screenComplete: "S-01-06/07 연동 및 분석 완료",
+  screenResultEmpty: "S-01-11 검진 결과 0건 안내",
+  screenFetchError: "S-01-09 검진 결과 조회 실패",
+  screenSaveError: "S-01-10 검진 데이터 저장 실패",
+  screenDashboard: "대시보드 / 메인 리포트",
+  popupExpired: "인증 유효시간(4:30) 만료 팝업"
+};
+
+function updateCurrentScreenDisplay(screenId) {
+  const el = document.getElementById("currentScreenNameText");
+  if (el) {
+    el.innerText = SCREEN_NAMES[screenId] || screenId;
+  }
+}
+
+function setSelectedCaseDisplay(title, btnElement) {
+  const el = document.getElementById("currentSelectedCaseText");
+  if (el) {
+    el.innerText = title;
+  }
+  document.querySelectorAll(".test-case-item").forEach(item => item.classList.remove("is-active-case"));
+  if (btnElement) {
+    const parent = btnElement.closest(".test-case-item");
+    if (parent) parent.classList.add("is-active-case");
+  }
+}
+
 function showScreen(screenId) {
   if (screenId === "screenAnalyzing") {
     screenId = "screenProgress";
+  }
+  if (screenId === "screenSplash02") {
+    setSplashSlide(2, false);
+    screenId = "screenSplash01";
+  } else if (screenId === "screenSplash01") {
+    setSplashSlide(1, false);
   }
   if (screenId === "screenAuthPending") {
     screenId = "screenAuthWaiting";
@@ -378,6 +421,7 @@ function showScreen(screenId) {
   if (target) {
     target.classList.add("active");
     STATE.currentScreen = screenId;
+    updateCurrentScreenDisplay(screenId);
     document.getElementById("appViewport").scrollTop = 0;
   }
   if (screenId === "screenAuthWaiting") {
@@ -563,18 +607,22 @@ function initEventListeners() {
     openSignupTermsSheet();
   });
 
-  // 1-1. S-00-01 BS 약관 인터랙션 (전체 동의 / 개별 항목 / 전문 모달 / 진행)
+  // 1-1. S-00-01 BS 약관 인터랙션 (전체 동의 / 개별 항목 4개 / 전문 모달 / 진행)
   const boxAgreeAll = document.getElementById("boxBsAgreeAll");
   if (boxAgreeAll) {
     boxAgreeAll.addEventListener("click", () => {
       const cbAll = document.getElementById("cbBsAgreeAll");
       const cbService = document.getElementById("cbBsTermService");
       const cbChatbot = document.getElementById("cbBsTermChatbot");
+      const cbPrivacy = document.getElementById("cbBsTermPrivacy");
+      const cbCheckup = document.getElementById("cbBsTermCheckup");
       const nextChecked = !cbAll.classList.contains("checked");
 
       cbAll.classList.toggle("checked", nextChecked);
       if (cbService) cbService.classList.toggle("checked", nextChecked);
       if (cbChatbot) cbChatbot.classList.toggle("checked", nextChecked);
+      if (cbPrivacy) cbPrivacy.classList.toggle("checked", nextChecked);
+      if (cbCheckup) cbCheckup.classList.toggle("checked", nextChecked);
       updateSignupTermsButtonState();
     });
   }
@@ -597,6 +645,24 @@ function initEventListeners() {
     });
   }
 
+  const itemPrivacy = document.getElementById("itemBsTermPrivacy");
+  if (itemPrivacy) {
+    itemPrivacy.addEventListener("click", () => {
+      const cbPrivacy = document.getElementById("cbBsTermPrivacy");
+      if (cbPrivacy) cbPrivacy.classList.toggle("checked");
+      updateSignupTermsButtonState();
+    });
+  }
+
+  const itemCheckup = document.getElementById("itemBsTermCheckup");
+  if (itemCheckup) {
+    itemCheckup.addEventListener("click", () => {
+      const cbCheckup = document.getElementById("cbBsTermCheckup");
+      if (cbCheckup) cbCheckup.classList.toggle("checked");
+      updateSignupTermsButtonState();
+    });
+  }
+
   const btnViewBsService = document.getElementById("btnViewBsTermService");
   if (btnViewBsService) {
     btnViewBsService.addEventListener("click", (e) => {
@@ -613,9 +679,70 @@ function initEventListeners() {
     });
   }
 
+  const btnViewBsPrivacy = document.getElementById("btnViewBsTermPrivacy");
+  if (btnViewBsPrivacy) {
+    btnViewBsPrivacy.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openTermsModal("privacy", "bs");
+    });
+  }
+
+  const btnViewBsCheckup = document.getElementById("btnViewBsTermCheckup");
+  if (btnViewBsCheckup) {
+    btnViewBsCheckup.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openTermsModal("checkup", "bs");
+    });
+  }
+
   const btnProceedBsTerms = document.getElementById("btnProceedBsTerms");
   if (btnProceedBsTerms) {
     btnProceedBsTerms.addEventListener("click", handleProceedSignupTerms);
+  }
+
+  // S-00-02 스플래시 화면 버튼 연동 및 슬라이드 전환
+  const btnSplashNext = document.getElementById("btnSplashNext");
+  if (btnSplashNext) {
+    btnSplashNext.addEventListener("click", () => {
+      setSplashSlide(2, true);
+    });
+  }
+
+  const btnSplashStart = document.getElementById("btnSplashStart");
+  if (btnSplashStart) {
+    btnSplashStart.addEventListener("click", () => {
+      showScreen("screenIdentityInput");
+    });
+  }
+
+  // S-00-02 스플래시 좌우 스와이프 제스처 연동
+  const splashWrapper = document.getElementById("splashCarouselWrapper");
+  if (splashWrapper) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    splashWrapper.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches[0]) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    splashWrapper.addEventListener("touchend", (e) => {
+      if (e.changedTouches && e.changedTouches[0]) {
+        const touchEndX = e.changedTouches[0].clientX;
+        const touchEndY = e.changedTouches[0].clientY;
+        const diffX = touchEndX - touchStartX;
+        const diffY = touchEndY - touchStartY;
+        // 가로 스와이프 감지
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+          if (diffX < 0 && currentSplashSlide === 1) {
+            setSplashSlide(2, true);
+          } else if (diffX > 0 && currentSplashSlide === 2) {
+            setSplashSlide(1, true);
+          }
+        }
+      }
+    }, { passive: true });
   }
 
   // 바텀시트 상단 스와이프 내리기 제스처 연동 (모달 상단 스와이프 시 닫기)
@@ -865,7 +992,7 @@ function initEventListeners() {
   const btnBackFromIdentity = document.getElementById("btnBackFromIdentity");
   if (btnBackFromIdentity) {
     btnBackFromIdentity.addEventListener("click", () => {
-      showScreen("screenTermsSlide");
+      showScreen("screenSplash02");
     });
   }
 
@@ -1017,30 +1144,30 @@ function initEventListeners() {
     });
   });
 
-  // 13. 개발 패널 시나리오 버튼들
-  document.querySelectorAll(".dev-scenario-btn[data-scenario]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const scenario = btn.getAttribute("data-scenario");
-      triggerDevScenario(scenario);
+  // 13. 우측 테스트 케이스 목록 클릭 핸들러 바인딩
+  document.querySelectorAll("[data-test-case]").forEach(el => {
+    el.addEventListener("click", (e) => {
+      // 만약 sub-case 버튼을 눌렀다면 이벤트 버블링으로 부모가 처리하지 않도록 방지
+      if (e.target.closest("[data-sub-case]")) return;
+      const testCase = el.getAttribute("data-test-case");
+      const title = el.querySelector(".case-title") ? el.querySelector(".case-title").innerText : el.innerText;
+      setSelectedCaseDisplay(title, el);
+      triggerDevTestCase(testCase);
     });
   });
 
-  const btnReset = document.getElementById("btnDevResetStorage");
-  if (btnReset) {
-    btnReset.addEventListener("click", () => {
-      if (confirm("테스트 저장소를 모두 초기화할까요?")) {
-        fetch("/api/dev/reset", { method: "POST" })
-          .then(r => r.json())
-          .then(() => {
-            localStorage.clear();
-            STATE.registrationId = null;
-            STATE.userId = null;
-            showScreen("screenIntro");
-            logDev("🧹 테스트 저장소 초기화 완료");
-          });
-      }
+  // 복합 케이스 서브 버튼들 (외부 인증 대기/미완료/만료)
+  document.querySelectorAll("[data-sub-case]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const parentCase = btn.closest("[data-test-case]");
+      const testCase = parentCase ? parentCase.getAttribute("data-test-case") : "auth_waiting";
+      const subCase = btn.getAttribute("data-sub-case");
+      const mainTitle = parentCase?.querySelector(".case-title")?.innerText || "외부 인증";
+      setSelectedCaseDisplay(`${mainTitle} - ${btn.innerText}`, btn);
+      triggerDevTestCase(testCase, subCase);
     });
-  }
+  });
 }
 
 let currentTermsContext = {
@@ -1076,6 +1203,12 @@ function handleConfirmTermsDetail() {
     } else if (currentTermsContext.type === "ai_chatbot") {
       const cb = document.getElementById("cbBsTermChatbot");
       if (cb) cb.classList.add("checked");
+    } else if (currentTermsContext.type === "privacy") {
+      const cb = document.getElementById("cbBsTermPrivacy");
+      if (cb) cb.classList.add("checked");
+    } else if (currentTermsContext.type === "checkup") {
+      const cb = document.getElementById("cbBsTermCheckup");
+      if (cb) cb.classList.add("checked");
     }
     updateSignupTermsButtonState();
   } else if (currentTermsContext.source === "s00") {
@@ -1108,6 +1241,39 @@ function closeTermsModal() {
   }
 }
 
+// ---------------- S-00-02 스플래시 슬라이더 제어 ----------------
+let currentSplashSlide = 1;
+
+function setSplashSlide(slideNum, animated = true) {
+  currentSplashSlide = slideNum;
+  const track = document.getElementById("splashCarouselTrack");
+  const btnNext = document.getElementById("btnSplashNext");
+  const btnStart = document.getElementById("btnSplashStart");
+
+  if (track) {
+    track.style.transition = animated ? "transform 0.42s cubic-bezier(0.25, 1, 0.5, 1)" : "none";
+    if (slideNum === 1) {
+      track.style.transform = "translateX(0%)";
+    } else {
+      track.style.transform = "translateX(-50%)";
+    }
+  }
+
+  if (btnNext && btnStart) {
+    if (slideNum === 1) {
+      btnNext.style.display = "flex";
+      btnStart.style.display = "none";
+    } else {
+      btnNext.style.display = "none";
+      btnStart.style.display = "flex";
+    }
+  }
+
+  const screenKey = slideNum === 1 ? "screenSplash01" : "screenSplash02";
+  STATE.currentScreen = screenKey;
+  updateCurrentScreenDisplay(screenKey);
+}
+
 // ---------------- S-00-01 BS: 회원가입 약관 동의 인터랙션 & 핸들러 ----------------
 function openSignupTermsSheet() {
   resetSignupTermsSheet();
@@ -1118,10 +1284,14 @@ function resetSignupTermsSheet() {
   const cbAll = document.getElementById("cbBsAgreeAll");
   const cbService = document.getElementById("cbBsTermService");
   const cbChatbot = document.getElementById("cbBsTermChatbot");
+  const cbPrivacy = document.getElementById("cbBsTermPrivacy");
+  const cbCheckup = document.getElementById("cbBsTermCheckup");
 
   if (cbAll) cbAll.classList.remove("checked");
   if (cbService) cbService.classList.remove("checked");
   if (cbChatbot) cbChatbot.classList.remove("checked");
+  if (cbPrivacy) cbPrivacy.classList.remove("checked");
+  if (cbCheckup) cbCheckup.classList.remove("checked");
   updateSignupTermsButtonState();
 }
 
@@ -1129,40 +1299,45 @@ function updateSignupTermsButtonState() {
   const cbAll = document.getElementById("cbBsAgreeAll");
   const cbService = document.getElementById("cbBsTermService");
   const cbChatbot = document.getElementById("cbBsTermChatbot");
+  const cbPrivacy = document.getElementById("cbBsTermPrivacy");
+  const cbCheckup = document.getElementById("cbBsTermCheckup");
   const btnProceed = document.getElementById("btnProceedBsTerms");
 
   const rowService = document.getElementById("rowBsTermService");
   const textService = document.getElementById("textBsTermService");
   const rowChatbot = document.getElementById("rowBsTermChatbot");
   const textChatbot = document.getElementById("textBsTermChatbot");
+  const rowPrivacy = document.getElementById("rowBsTermPrivacy");
+  const textPrivacy = document.getElementById("textBsTermPrivacy");
+  const rowCheckup = document.getElementById("rowBsTermCheckup");
+  const textCheckup = document.getElementById("textBsTermCheckup");
 
   const serviceChecked = cbService ? cbService.classList.contains("checked") : false;
   const chatbotChecked = cbChatbot ? cbChatbot.classList.contains("checked") : false;
+  const privacyChecked = cbPrivacy ? cbPrivacy.classList.contains("checked") : false;
+  const checkupChecked = cbCheckup ? cbCheckup.classList.contains("checked") : false;
 
   // 개별 항목의 checked 상태 토글 (미동의 시 컬러 #4A4F52 -> 동의 시 #191F28)
   if (rowService) rowService.classList.toggle("checked", serviceChecked);
   if (textService) textService.classList.toggle("checked", serviceChecked);
   if (rowChatbot) rowChatbot.classList.toggle("checked", chatbotChecked);
   if (textChatbot) textChatbot.classList.toggle("checked", chatbotChecked);
+  if (rowPrivacy) rowPrivacy.classList.toggle("checked", privacyChecked);
+  if (textPrivacy) textPrivacy.classList.toggle("checked", privacyChecked);
+  if (rowCheckup) rowCheckup.classList.toggle("checked", checkupChecked);
+  if (textCheckup) textCheckup.classList.toggle("checked", checkupChecked);
 
-  // 두 개별 항목을 모두 선택했을 때도 전체 동의를 선택 상태로 자동 표시
+  const allChecked = serviceChecked && chatbotChecked && privacyChecked && checkupChecked;
+
+  // 4개 개별 항목을 모두 선택했을 때 전체 동의를 선택 상태로 자동 표시
   if (cbAll) {
-    if (serviceChecked && chatbotChecked) {
-      cbAll.classList.add("checked");
-    } else {
-      cbAll.classList.remove("checked");
-    }
+    cbAll.classList.toggle("checked", allChecked);
   }
 
-  // 두 필수 항목에 모두 동의하기 전에는 비활성화, 모두 동의하면 활성화
+  // 4개 필수 항목에 모두 동의하기 전에는 비활성화, 모두 동의하면 활성화
   if (btnProceed) {
-    if (serviceChecked && chatbotChecked) {
-      btnProceed.disabled = false;
-      btnProceed.classList.remove("disabled");
-    } else {
-      btnProceed.disabled = true;
-      btnProceed.classList.add("disabled");
-    }
+    btnProceed.disabled = !allChecked;
+    btnProceed.classList.toggle("disabled", !allChecked);
   }
 }
 
@@ -1345,24 +1520,30 @@ function initBottomSheetSwipe(sheetElement) {
 async function handleProceedSignupTerms() {
   const cbService = document.getElementById("cbBsTermService");
   const cbChatbot = document.getElementById("cbBsTermChatbot");
+  const cbPrivacy = document.getElementById("cbBsTermPrivacy");
+  const cbCheckup = document.getElementById("cbBsTermCheckup");
 
   const serviceChecked = cbService ? cbService.classList.contains("checked") : false;
   const chatbotChecked = cbChatbot ? cbChatbot.classList.contains("checked") : false;
+  const privacyChecked = cbPrivacy ? cbPrivacy.classList.contains("checked") : false;
+  const checkupChecked = cbCheckup ? cbCheckup.classList.contains("checked") : false;
 
-  if (!serviceChecked || !chatbotChecked) {
-    alert("필수 약관([필수] 서비스 이용약관, [필수] AI 챗봇 이용 개인정보 수집·이용 동의)에 모두 동의해 주세요.");
+  if (!serviceChecked || !chatbotChecked || !privacyChecked || !checkupChecked) {
+    alert("모든 필수 약관에 동의해 주세요.");
     return;
   }
 
   hideSheet();
 
-  // 회원가입 필수 약관 동의 (검진결과 연동 동의는 본인확인 후 다음 단계에서 별도 처리)
+  // 회원가입 및 검진 연동 필수 약관 4개 전체 동의 저장
   const agreements = [
     { type: "SERVICE_TERMS", version: "2026.12.01", agreed_at: new Date().toISOString() },
-    { type: "AI_CHATBOT_PRIVACY", version: "2026.12.01", agreed_at: new Date().toISOString() }
+    { type: "AI_CHATBOT_PRIVACY", version: "2026.12.01", agreed_at: new Date().toISOString() },
+    { type: "PRIVACY_POLICY", version: "2026.12.01", agreed_at: new Date().toISOString() },
+    { type: "CHECKUP_COLLECTION", version: "2026.12.01", agreed_at: new Date().toISOString() }
   ];
 
-  logDev(`소셜 가입 약관 동의 완료 및 로그인 요청: provider=${STATE.socialProvider}, uid=${STATE.socialUid}`);
+  logDev(`소셜 가입 4개 필수 약관 동의 완료 및 로그인 요청: provider=${STATE.socialProvider}, uid=${STATE.socialUid}`);
 
   try {
     const res = await fetch("/api/auth/social-login", {
@@ -1398,11 +1579,10 @@ async function handleProceedSignupTerms() {
       renderResumeScreen(data.pending_data || data);
       showScreen("screenResume");
     } else {
-      logDev(`🆕 신규 가입 진행 계정 생성 완료 (${data.registration_id}) → S-00-02 검진 연동 동의 화면으로 이동`);
+      logDev(`🆕 신규 가입 진행 계정 생성 완료 (${data.registration_id}) → S-00-02 스플래시 화면으로 이동`);
       STATE.registrationId = data.registration_id;
       localStorage.setItem("haru_registration_id", data.registration_id);
-      initCheckupTermsScreen();
-      showScreen("screenTermsSlide");
+      showScreen("screenSplash01");
     }
   } catch (err) {
     alert("서버 연결 실패: " + err.message);
@@ -1920,79 +2100,309 @@ function renderDashboard(user, checkup, isEmpty) {
   }
 }
 
-// ---------------- 개발 시나리오 프리셋 트리거 ----------------
-function triggerDevScenario(scenario) {
-  STATE.mockScenario = scenario;
-  logDev(`▶️ 시나리오 선택: <strong>${scenario}</strong>`);
+// ---------------- 10가지 테스트 케이스 실행 핸들러 ----------------
+async function triggerDevTestCase(testCase, subCase = null) {
+  logDev(`🧪 테스트 케이스 실행: <strong>${testCase}</strong>${subCase ? ` (서브: ${subCase})` : ""}`);
 
-  if (scenario === "existing_user") {
-    STATE.socialProvider = "kakao";
-    STATE.socialUid = "existing_kakao_user_999";
-    // 기존 회원 생성 시뮬레이션
-    fetch("/api/auth/social-login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        provider: "kakao",
-        social_uid: STATE.socialUid
-      })
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.action === "LOGIN_EXISTING") {
-        logDev("✅ 기존 회원 로그인 성공 → 대시보드로 이동");
-        STATE.userId = data.user.user_id;
-        renderDashboard(data.user, data.checkup_record, data.is_empty_result);
-        showScreen("screenDashboard");
-      } else {
-        logDev("기존 회원이 없어 먼저 1회 정상 가입을 완료합니다.");
-        handleProceedTerms();
-      }
-    });
-    return;
-  }
+  // 화면 진행 및 타이머 정리
+  if (STATE.timerInterval) clearInterval(STATE.timerInterval);
+  hideSheet();
+  hidePopup("popupExpired");
+  sessionStorage.removeItem("haru_checkup_retrieving");
+  sessionStorage.removeItem("haru_checkup_reg_id");
 
-  if (scenario === "diff_social") {
-    // 카카오가 아닌 네이버로 독립 가입 테스트
-    STATE.socialProvider = "naver";
-    STATE.socialUid = "naver_user_" + Date.now();
-    STATE.loginTypeLevel = "6";
-    showScreen("screenTermsSlide");
-    logDev("🔀 네이버 소셜 계정으로 신규 독립 가입 시도 (DI 차단 없음)");
-    return;
-  }
-
-  if (scenario === "minor") {
-    document.getElementById("inputBirthdate").value = "20100515"; // 만 16세 청소년
-    document.getElementById("inputLegalName").value = "김청소년";
-    showScreen("screenIdentityInput");
-    return;
-  }
-
-  if (scenario === "auth_pending") {
-    STATE.mockScenario = "auth_pending";
-    const waitingEl = document.getElementById("screenAuthWaiting");
-    if (waitingEl) waitingEl.classList.add("is-s05");
-    showScreen("screenIdentityInput");
-    return;
-  }
-
-  if (scenario === "expired_12h") {
-    if (!STATE.registrationId) {
-      alert("먼저 소셜 로그인을 통해 가입 진행 계정을 생성해 주세요.");
+  try {
+    // 1. 처음부터 보기 / 신규 가입
+    if (testCase === "reset_intro") {
+      try {
+        await fetch("/api/auth/logout", { method: "POST" });
+      } catch (e) {}
+      localStorage.removeItem("haru_registration_id");
+      localStorage.removeItem("haru_user_id");
+      STATE.registrationId = null;
+      STATE.userId = null;
+      STATE.mockScenario = null;
+      showToast("처음 화면(인트로)으로 이동했습니다.");
+      showScreen("screenIntro");
       return;
     }
-    // 12시간 만료 시뮬레이션: 서버 상태 강제 EXPIRED
-    fetch(`/api/registration/${STATE.registrationId}/status`)
-      .then(r => r.json())
-      .then(d => {
-        logDev("⌛ 12시간 만료 시나리오: 만료 상태 확인 및 처음으로 복귀");
+
+    // 2. 기존 회원 로그인
+    if (testCase === "existing_user") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "seed_existing_user" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) {
+        alert("기존 회원 셋업 실패: " + setupData.error_message);
+        return;
+      }
+
+      STATE.socialProvider = "kakao";
+      STATE.socialUid = setupData.social_uid || "dev_user_kakao_001";
+      const loginRes = await fetch("/api/auth/social-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: STATE.socialProvider,
+          social_uid: STATE.socialUid
+        })
+      });
+      const loginData = await loginRes.json();
+      if (loginData.success && loginData.action === "LOGIN_EXISTING") {
+        STATE.userId = loginData.user.user_id;
+        localStorage.setItem("haru_user_id", STATE.userId);
+        localStorage.removeItem("haru_registration_id");
+        renderDashboard(loginData.user, loginData.checkup_record, loginData.is_empty_result);
+        showToast("기존 회원으로 정상 로그인되었습니다.");
+        showScreen("screenDashboard");
+      } else {
+        alert("기존 회원 로그인 실패");
+      }
+      return;
+    }
+
+    // 3. 만 19세 미만
+    if (testCase === "minor") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "prepare_pending", step: "terms" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) return alert("시나리오 준비 실패");
+
+      STATE.registrationId = setupData.registration_id;
+      localStorage.setItem("haru_registration_id", STATE.registrationId);
+
+      // 생년월일 만 16세로 본인확인 요청 실행
+      const verifyRes = await fetch(`/api/registration/${STATE.registrationId}/verify-identity`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          legal_name: "김청소년",
+          birthdate: "20100515",
+          phone_no: "01012345678",
+          telecom: "0",
+          scenario: "minor"
+        })
+      });
+      const verifyData = await verifyRes.json();
+      if (!verifyData.is_adult || verifyData.error_code === "MINOR_USER") {
+        logDev("🛑 만 19세 미만 제한 감지 → S-00-07 화면 전환");
+        showScreen("screenMinor");
+      } else {
+        alert("미성년자 차단 검증 실패");
+      }
+      return;
+    }
+
+    // 4. 가입 진행 중 재방문
+    if (testCase === "resume") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "prepare_pending", step: "adult" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) return alert("시나리오 준비 실패");
+
+      STATE.registrationId = setupData.registration_id;
+      localStorage.setItem("haru_registration_id", STATE.registrationId);
+
+      const statusRes = await fetch(`/api/registration/${STATE.registrationId}/status`);
+      const statusData = await statusRes.json();
+      renderResumeScreen(statusData);
+      showToast("이전 가입 진행 계정을 감지했습니다.");
+      showScreen("screenResume");
+      return;
+    }
+
+    // 5. 가입 유효시간 만료
+    if (testCase === "expired_12h") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "expire_12h" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) return alert("시나리오 준비 실패");
+
+      STATE.registrationId = setupData.registration_id;
+      const statusRes = await fetch(`/api/registration/${STATE.registrationId}/status`);
+      const statusData = await statusRes.json();
+
+      if (statusData.is_expired || statusData.status === "EXPIRED") {
+        localStorage.removeItem("haru_registration_id");
+        STATE.registrationId = null;
         showToast("가입 유효시간(12시간)이 지났습니다. 처음부터 다시 진행해 주세요.", 4000);
         showScreen("screenIntro");
-      });
-    return;
-  }
+      } else {
+        alert("만료 상태 검증 실패");
+      }
+      return;
+    }
 
-  // 그 외 시나리오들은 입력창 또는 폼에서 자동 반영되도록 준비
-  showScreen("screenIdentityInput");
+    // 6. 외부 인증 대기·실패·시간 만료
+    if (testCase === "auth_waiting") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "prepare_pending", step: "waiting_auth" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) return alert("시나리오 준비 실패");
+
+      STATE.registrationId = setupData.registration_id;
+      localStorage.setItem("haru_registration_id", STATE.registrationId);
+      STATE.loginTypeLevel = "1"; // 카카오톡
+
+      const authWaitingEl = document.getElementById("screenAuthWaiting");
+
+      if (subCase === "waiting" || !subCase) {
+        if (authWaitingEl) authWaitingEl.classList.remove("is-s05");
+        startAuthTimer(setupData.expires_at || new Date(Date.now() + 270000).toISOString());
+        showScreen("screenAuthWaiting");
+        showToast("카카오톡 간편인증 대기 상태로 설정되었습니다.");
+        return;
+      }
+
+      if (subCase === "failed") {
+        startAuthTimer(setupData.expires_at || new Date(Date.now() + 270000).toISOString());
+        showScreen("screenAuthWaiting");
+        if (authWaitingEl) authWaitingEl.classList.add("is-s05");
+        showToast("아직 인증이 완료되지 않았어요. 카카오톡에서 [인증하기]를 누른 뒤 다시 눌러 주세요.", 4000);
+        return;
+      }
+
+      if (subCase === "expired") {
+        showScreen("screenAuthWaiting");
+        showPopup("popupExpired");
+        showToast("인증 유효시간(4분 30초)이 만료되었습니다.", 3000);
+        return;
+      }
+    }
+
+    // 7. 검진 결과 0건
+    if (testCase === "empty_checkup") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "prepare_pending", step: "ready_for_second" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) return alert("시나리오 준비 실패");
+
+      STATE.registrationId = setupData.registration_id;
+      STATE.mockScenario = "adult_empty_data";
+
+      // 2차 간편인증 요청 (adult_empty_data)
+      const res = await fetch(`/api/registration/${STATE.registrationId}/candiy/second-request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mock_scenario: "adult_empty_data" })
+      });
+      const data = await res.json();
+      if (data.success && data.is_empty_result) {
+        await handleCheckupSuccess(data);
+        showToast("검진 결과 0건 안내 화면으로 이동했습니다.");
+      } else {
+        alert("검진 결과 0건 처리 실패: " + (data.error_message || ""));
+      }
+      return;
+    }
+
+    // 8. 검진 조회 실패
+    if (testCase === "fetch_failed") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "prepare_pending", step: "ready_for_second" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) return alert("시나리오 준비 실패");
+
+      STATE.registrationId = setupData.registration_id;
+      STATE.mockScenario = "fetch_failed";
+
+      const res = await fetch(`/api/registration/${STATE.registrationId}/candiy/second-request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mock_scenario: "fetch_failed" })
+      });
+      const data = await res.json();
+      if (!data.success && (data.error_code === "FETCH_FAILED" || data.error_code === "NHIS_SERVER_ERROR")) {
+        showScreen("screenFetchError");
+        showToast("건강보험공단 검진 조회 실패 화면으로 이동했습니다.");
+      } else {
+        alert("조회 실패 시뮬레이션 처리 오류");
+      }
+      return;
+    }
+
+    // 9. 검진 저장 실패
+    if (testCase === "save_failed") {
+      const setupRes = await fetch("/api/dev/setup-scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: "prepare_pending", step: "ready_for_second" })
+      });
+      const setupData = await setupRes.json();
+      if (!setupData.success) return alert("시나리오 준비 실패");
+
+      STATE.registrationId = setupData.registration_id;
+      STATE.mockScenario = "save_failed";
+
+      const res = await fetch(`/api/registration/${STATE.registrationId}/candiy/second-request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mock_scenario: "save_failed" })
+      });
+      const data = await res.json();
+      if (!data.success && (data.error_code === "SAVE_FAILED" || data.error_code === "STORAGE_WRITE_ERROR")) {
+        updateS08Progress("done", "done", "waiting");
+        showScreen("screenSaveError");
+        showToast("검진 데이터 저장 실패 화면으로 이동했습니다.");
+      } else {
+        alert("저장 실패 시뮬레이션 처리 오류");
+      }
+      return;
+    }
+
+    // 10. 데이터 모두 삭제 후 초기 상태
+    if (testCase === "reset_storage") {
+      const confirmed = window.confirm(
+        "개발용 테스트 계정과 Mock 데이터를 모두 삭제하고 초기 상태로 되돌릴까요?\n\n(※ 실제 회원 및 운영 환경 데이터는 절대 삭제되지 않습니다.)"
+      );
+      if (!confirmed) return;
+
+      const resetRes = await fetch("/api/dev/reset", { method: "POST" });
+      const resetData = await resetRes.json();
+      if (resetData.success) {
+        localStorage.clear();
+        sessionStorage.clear();
+        STATE.registrationId = null;
+        STATE.userId = null;
+        STATE.mockScenario = null;
+        showToast("개발용 테스트 데이터가 안전하게 초기화되었습니다.");
+        showScreen("screenIntro");
+        logDev(`🧹 개발 테스트 계정 ${resetData.deleted_users_count || 0}개 및 Mock 데이터 초기화 완료`);
+      } else {
+        alert("데이터 초기화 실패: " + (resetData.error_message || ""));
+      }
+      return;
+    }
+
+    // 미정의 케이스
+    alert(`케이스 [${testCase}]는 처리 준비 중입니다.`);
+  } catch (err) {
+    alert("시나리오 실행 중 오류: " + err.message);
+  }
+}
+
+// ---------------- 개발 시나리오 프리셋 트리거 (호환용) ----------------
+function triggerDevScenario(scenario) {
+  triggerDevTestCase(scenario);
 }

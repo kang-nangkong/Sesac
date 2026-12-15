@@ -1,6 +1,7 @@
 import os
 import json
-from datetime import datetime, timezone
+import uuid
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session
 
@@ -13,6 +14,8 @@ app = Flask(__name__, template_folder="templates", static_folder="static")
 app.config["SECRET_KEY"] = Config.SECRET_KEY
 app.config["ENV"] = Config.ENV
 app.config["DEBUG"] = Config.DEBUG
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = False
 
@@ -292,16 +295,196 @@ def dev_reset_single_user():
         "reset_user_id": user_id
     }), 200
 
+@app.route("/api/dev/setup-scenario", methods=["POST"])
+def dev_setup_scenario():
+    """개발/Mock 모드 전용: 테스트 케이스 시나리오 사전 설정"""
+    if not Config.ENABLE_DEV_MOCK or Config.ENV == "production":
+        return jsonify({
+            "success": False,
+            "error_code": "FORBIDDEN_IN_PRODUCTION",
+            "error_message": "운영 환경에서는 테스트 시나리오 설정 기능을 사용할 수 없습니다."
+        }), 403
+
+    data = request.get_json() or {}
+    scenario = data.get("scenario")
+
+    try:
+        if scenario == "seed_existing_user":
+            test_uid = "dev_user_kakao_001"
+            existing = Storage.get_user_by_social("kakao", test_uid)
+            if not existing:
+                user_id = str(uuid.uuid4())
+                now_iso = datetime.now(timezone.utc).isoformat()
+                user_data = {
+                    "user_id": user_id,
+                    "social_provider": "kakao",
+                    "social_uid": test_uid,
+                    "name": "홍길동",
+                    "birthdate": "19980101",
+                    "phone_no": "01012345678",
+                    "status": "ACTIVE",
+                    "has_checkup_data": True,
+                    "is_mock": True,
+                    "created_at": now_iso,
+                    "updated_at": now_iso,
+                    "agreements": [
+                        {"type": "SERVICE_TERMS", "version": "2026.12.01", "is_valid": True},
+                        {"type": "AI_CHATBOT_PRIVACY", "version": "2026.12.01", "is_valid": True},
+                        {"type": "PRIVACY_POLICY", "version": "2026.12.01", "is_valid": True},
+                        {"type": "CHECKUP_COLLECTION", "version": "2026.12.01", "is_valid": True}
+                    ],
+                    "ai_personalization_agreed": False
+                }
+                Storage.save_user(user_data)
+                record_data = {
+                    "record_id": str(uuid.uuid4()),
+                    "user_id": user_id,
+                    "is_empty_result": False,
+                    "record": {
+                        "checkup_date": "2026-10-16",
+                        "organization_name": "OO의원",
+                        "checkup_type": "일반검진",
+                        "blood_pressure_raw": "134/86",
+                        "systolic": 134,
+                        "diastolic": 86,
+                        "fasting_blood_glucose": 112.0,
+                        "total_cholesterol": 180.0,
+                        "hdl_cholesterol": 55.0,
+                        "ldl_cholesterol": 110.0,
+                        "triglyceride": 130.0,
+                        "bmi": 23.1,
+                        "waist": 84.5,
+                        "hemoglobin": 13.1,
+                        "serum_creatinine": 0.8,
+                        "gfr": 98.0,
+                        "ast": 28.0,
+                        "alt": 38.0,
+                        "gamma_gtp": 41.0,
+                        "evaluations": {
+                            "overall": "정상B(경계)",
+                            "bp_eval": "주의",
+                            "glucose_eval": "경계",
+                            "lipid_eval": "정상"
+                        },
+                        "is_empty_result": False
+                    },
+                    "references": []
+                }
+                Storage.save_health_record(record_data)
+            return jsonify({"success": True, "social_uid": test_uid, "provider": "kakao"})
+
+        elif scenario == "prepare_pending":
+            step = data.get("step", "waiting_auth")
+            test_uid = data.get("social_uid", "dev_test_applicant_001")
+            Storage.delete_pending_by_social("kakao", test_uid)
+            res = service.handle_social_login("kakao", test_uid)
+            reg_id = res["registration_id"]
+
+            service.update_agreements(reg_id, [
+                {"type": "SERVICE_TERMS", "version": "2026.12.01", "is_valid": True},
+                {"type": "AI_CHATBOT_PRIVACY", "version": "2026.12.01", "is_valid": True},
+                {"type": "PRIVACY_POLICY", "version": "2026.12.01", "is_valid": True},
+                {"type": "CHECKUP_COLLECTION", "version": "2026.12.01", "is_valid": True}
+            ])
+
+            if step in ("adult", "waiting_auth", "ready_for_second"):
+                service.verify_identity_and_check_adult(reg_id, {
+                    "legal_name": "홍길동",
+                    "birthdate": "19980101",
+                    "phone_no": "010-1234-5678",
+                    "telecom": "0"
+                })
+
+            expires_at = None
+            if step in ("waiting_auth", "ready_for_second"):
+                auth_res = service.request_candiy_first_auth(reg_id, login_type="1", telecom="0")
+                expires_at = auth_res.get("expires_at")
+
+            pending = Storage.get_pending_by_id(reg_id)
+            return jsonify({
+                "success": True,
+                "registration_id": reg_id,
+                "status": pending.get("current_status") if pending else None,
+                "expires_at": expires_at
+            })
+
+        elif scenario == "expire_12h":
+            test_uid = "dev_expire_test_user"
+            Storage.delete_pending_by_social("kakao", test_uid)
+            res = service.handle_social_login("kakao", test_uid)
+            reg_id = res["registration_id"]
+            pending = Storage.get_pending_by_id(reg_id)
+            past_iso = (datetime.now(timezone.utc) - timedelta(hours=13)).isoformat()
+            pending["expires_at"] = past_iso
+            pending["current_status"] = "EXPIRED"
+            Storage.save_pending(pending)
+            return jsonify({"success": True, "registration_id": reg_id, "is_expired": True})
+
+        return jsonify({"success": False, "error_message": f"알 수 없는 시나리오: {scenario}"}), 400
+    except Exception as e:
+        return jsonify({"success": False, "error_message": str(e)}), 500
+
 @app.route("/api/dev/reset", methods=["POST"])
 def dev_reset_storage():
-    """개발 환경 전용: 데이터 초기화"""
-    if not Config.ENABLE_DEV_MOCK:
-        return jsonify({"error": "Forbidden in production"}), 403
-    for path in [Config.USERS_FILE, Config.PENDING_REGISTRATIONS_FILE, Config.HEALTH_RECORDS_FILE]:
-        if path.exists():
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump({}, f, ensure_ascii=False, indent=2)
-    return jsonify({"success": True, "message": "Storage reset completed"})
+    """개발 환경 전용: 데이터 초기화 (테스트 계정 및 Mock 데이터만 선별 삭제, 운영/실데이터 보호)"""
+    if not Config.ENABLE_DEV_MOCK or Config.ENV == "production":
+        return jsonify({
+            "success": False,
+            "error_code": "FORBIDDEN_IN_PRODUCTION",
+            "error_message": "운영 환경에서는 테스트 데이터 초기화 기능을 사용할 수 없습니다."
+        }), 403
+
+    # 세션 정리
+    session.pop("user_id", None)
+    session.clear()
+
+    # 테스트 계정 및 Mock 데이터 선별 삭제
+    # 1. USERS_FILE에서 dev/mock 테스트 사용자만 삭제
+    users = Storage._read_json(Config.USERS_FILE)
+    removed_user_ids = []
+    kept_users = {}
+    for uid, u in users.items():
+        social_uid = str(u.get("social_uid", ""))
+        is_mock_user = (
+            u.get("is_mock") is True or
+            social_uid.startswith("dev_") or
+            social_uid.startswith("mock_") or
+            social_uid.startswith("test_") or
+            social_uid.startswith("kakao_") or
+            social_uid.startswith("naver_user_") or
+            social_uid == "existing_kakao_user_999"
+        )
+        if is_mock_user:
+            removed_user_ids.append(uid)
+        else:
+            kept_users[uid] = u
+    Storage._write_json(Config.USERS_FILE, kept_users)
+
+    # 2. HEALTH_RECORDS_FILE에서 삭제된 테스트 사용자의 검진 기록 삭제
+    records = Storage._read_json(Config.HEALTH_RECORDS_FILE)
+    kept_records = {uid: rec for uid, rec in records.items() if uid not in removed_user_ids}
+    Storage._write_json(Config.HEALTH_RECORDS_FILE, kept_records)
+
+    # 3. PENDING_REGISTRATIONS_FILE에서 테스트 가입 진행 데이터 삭제
+    pendings = Storage._read_json(Config.PENDING_REGISTRATIONS_FILE)
+    kept_pendings = {}
+    for reg_id, p in pendings.items():
+        social_uid = str(p.get("social_uid", ""))
+        verified_id = p.get("verified_identity") or {}
+        is_mock_pending = (
+            verified_id.get("is_mock") is True or
+            social_uid.startswith("dev_") or
+            social_uid.startswith("mock_") or
+            social_uid.startswith("test_") or
+            social_uid.startswith("kakao_") or
+            social_uid.startswith("naver_user_") or
+            social_uid == "existing_kakao_user_999"
+        )
+        if not is_mock_pending:
+            kept_pendings[reg_id] = p
+    Storage._write_json(Config.PENDING_REGISTRATIONS_FILE, kept_pendings)
+
+    return jsonify({"success": True, "message": "개발용 테스트 계정 및 Mock 데이터가 초기화되었습니다."})
 
 if __name__ == "__main__":
     mode_str = "Mock Mode (ENABLE_DEV_MOCK=True)" if Config.ENABLE_DEV_MOCK else "Real API Mode (CANDiY Real Connected)"
