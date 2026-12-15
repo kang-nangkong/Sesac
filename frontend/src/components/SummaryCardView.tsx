@@ -166,14 +166,26 @@ export function SummaryCardView({
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      const scrollEl = document.getElementById('mockup-scroll-container');
+      if (scrollEl && scrollEl.scrollTop > 10) {
+        setIsScrolled(true);
+      } else {
+        setIsScrolled(window.scrollY > 10);
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    const scrollContainer = document.getElementById('mockup-scroll-container');
+    if (scrollContainer) {
+      scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+    }
     handleScroll();
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
+      if (scrollContainer) {
+        scrollContainer.removeEventListener('scroll', handleScroll);
+      }
     };
   }, []);
 

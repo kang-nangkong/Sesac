@@ -274,6 +274,14 @@
   });
 
   /* ---------- 데모 패널 ---------- */
+  const demoToggleBtn = $('#btnToggleDemo');
+  const demoPanel = $('#demo');
+  if (demoToggleBtn && demoPanel) {
+    demoToggleBtn.addEventListener('click', () => {
+      demoPanel.classList.toggle('collapsed');
+    });
+  }
+
   const demoSel = $('#demo-user');
   demoSel.replaceChildren(...USERS.map((u) => { const o = document.createElement('option'); o.value = u.userId; o.textContent = `${u.userId} · ${u.summary}`; return o; }));
   demoSel.addEventListener('change', (e) => switchUser(e.target.value));

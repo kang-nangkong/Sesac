@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>HARU 하루 - 맞춤 건강검진 케어</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=20261215_07">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261215_08">
 </head>
 <body>
 
@@ -665,7 +665,13 @@
 
   <!-- Test Cases Panel (PC Only) -->
   {% if enable_dev_mock %}
-  <aside class="dev-controls-panel" id="testCasesPanel" aria-label="테스트 케이스 패널">
+  <button type="button" class="dev-controls-toggle-btn" id="btnToggleDevPanel" aria-label="테스트 케이스 패널 열기/닫기">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+    </svg>
+    <span>테스트 패널</span>
+  </button>
+  <aside class="dev-controls-panel collapsed" id="testCasesPanel" aria-label="테스트 케이스 패널">
     <div class="dev-panel-header">
       <div class="dev-panel-title">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -2358,3 +2358,14 @@ async function triggerDevTestCase(testCase, subCase = null) {
 function triggerDevScenario(scenario) {
   triggerDevTestCase(scenario);
 }
+
+// ---------------- 테스트 패널 열기/닫기 토글 ----------------
+document.addEventListener("DOMContentLoaded", () => {
+  const btnToggleDev = document.getElementById("btnToggleDevPanel");
+  const panel = document.getElementById("testCasesPanel");
+  if (btnToggleDev && panel) {
+    btnToggleDev.addEventListener("click", () => {
+      panel.classList.toggle("collapsed");
+    });
+  }
+});
