@@ -81,4 +81,4 @@ assets/ruru.svg   루루 캐릭터 (시안 SVG에서 추출)
 - `node server.js` → http://localhost:8080 (Node 20 이상, 설치할 패키지 없음).
 - 로컬에서 `HARU_AGENT_ENGINE`을 넣지 않으면 `/api/chat` 질문을 배포된 Cloud Run 서버로 그대로 넘겨 답을 받아 옴(`HARU_CHAT_UPSTREAM`으로 주소 변경 가능). Cloud Run에서는 이 우회 없이 에이전트를 직접 호출.
 - 게이지 라벨: 구간이 좁아 경계값 숫자와 구간 이름이 한 줄에 안 들어가면 숫자(위)·이름(아래) 두 줄로 나눠 겹치지 않게 배치.
-- CANDiY 검진 조회 연동은 `frontend/[API].zip`에 있어 이 폴더에는 넣지 않음.
+- CANDiY 검진 조회 연동은 `backend/`에 있어 이 폴더에는 넣지 않음.
