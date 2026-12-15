@@ -473,58 +473,6 @@
         </div>
       </section>
 
-      <!-- Health Dashboard Screen (Existing & Completed Users) -->
-      <section class="screen" id="screenDashboard">
-        <div class="screen-header">
-          <span class="title-brand">HARU 케어</span>
-          <button type="button" class="text-btn-link" id="btnLogoutUser">로그아웃</button>
-        </div>
-
-        <!-- Optional AI Consent Banner (P-01 최신 정책: 가입 시 필수 아님, 챗봇 첫 진입 시 별도 동의) -->
-        <div class="card" id="aiConsentBanner" style="background:#E6F1E5; border:1px solid #C4E2C2; padding:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-            <div>
-              <strong style="font-size:14px; color:#1E5C47;">[선택] AI 맞춤 건강상담</strong>
-              <p style="font-size:12px; color:#2E6B52; margin-top:4px;">검진결과를 바탕으로 루루가 1:1 건강 조언을 해드려요.</p>
-            </div>
-            <button type="button" class="btn btn-primary" id="btnAgreeAiConsent" style="height:34px; padding:0 12px; font-size:12px; border-radius:8px; width:auto;">동의</button>
-          </div>
-        </div>
-
-        <div style="margin: 16px 0 12px;">
-          <h2 style="font-size:20px; font-weight:800; color:#191F28;" id="dashUserGreeting"><span id="dashUserName">회원</span>님의 건강검진 리포트</h2>
-          <p style="font-size:13px; color:#8B95A1;" id="dashCheckupMeta">-</p>
-        </div>
-
-        <!-- Metric Cards -->
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <span style="font-weight:700; color:#191F28;">혈압</span>
-            <span class="step-badge" id="bpStatusBadge">-</span>
-          </div>
-          <div style="font-size:26px; font-weight:800; color:#1E5C47;" id="dashBpVal">- / - <span style="font-size:14px; font-weight:500; color:#8B95A1;">mmHg</span></div>
-          <p style="font-size:12px; color:#6B7684; margin-top:6px;">정상 기준: 120/80 미만</p>
-        </div>
-
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <span style="font-weight:700; color:#191F28;">공복혈당</span>
-            <span class="step-badge" id="glucoseStatusBadge">-</span>
-          </div>
-          <div style="font-size:26px; font-weight:800; color:#1E5C47;" id="dashGlucoseVal">- <span style="font-size:14px; font-weight:500; color:#8B95A1;">mg/dL</span></div>
-          <p style="font-size:12px; color:#6B7684; margin-top:6px;">정상 기준: 100 미만</p>
-        </div>
-
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <span style="font-weight:700; color:#191F28;">총콜레스테롤 / LDL</span>
-            <span class="step-badge" id="cholStatusBadge">-</span>
-          </div>
-          <div style="font-size:26px; font-weight:800; color:#1E5C47;" id="dashCholVal">- / - <span style="font-size:14px; font-weight:500; color:#8B95A1;">mg/dL</span></div>
-          <p style="font-size:12px; color:#6B7684; margin-top:6px;">허리둘레: <span id="dashWaistVal">- cm</span> | BMI: <span id="dashBmiVal">-</span></p>
-        </div>
-      </section>
-
     </div><!-- /app-viewport -->
 
     <!-- Toast Notification (S-01-05 등) -->
