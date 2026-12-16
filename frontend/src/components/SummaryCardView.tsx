@@ -130,6 +130,80 @@ export interface SummaryCardViewProps {
   showNavControls?: boolean;
 }
 
+/**
+ * 건강요약카드 하단 베젤(홈 인디케이터) 배경색 및 그라데이션 동적 동기화
+ * - 핵심 주요 지표 개별 카드(#card_blood_pressure, #card_blood_glucose, #card_total_cholesterol)와
+ *   하단 베젤이 겹칠 경우: 중앙(#FFFFFF), 좌우 여백(#F2F4F6) linear-gradient 처리
+ * - 카드 사이 여백, 핵심 지표 제목 및 일반 여백, 안내 영역: #F2F4F6
+ * - 세부 검진 항목: #FFFFFF
+ * - 상단 캐릭터 카드: #EAF5EF
+ */
+export function updateSummaryBottomBg() {
+  if (typeof document === 'undefined') return;
+
+  const scrollEl = document.getElementById('mockup-scroll-container');
+  const targetY = scrollEl
+    ? scrollEl.getBoundingClientRect().bottom - 2
+    : typeof window !== 'undefined' ? window.innerHeight - 2 : 800;
+
+  // 1. 최하단 스크롤 도달 시 #F2F4F6 고정
+  if (scrollEl) {
+    const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5;
+    if (atBottom) {
+      document.body.style.setProperty('--summary-bottom-bg', '#F2F4F6');
+      return;
+    }
+  }
+
+  // 2. 핵심 주요 지표 개별 카드와 하단 베젤 접촉 검사
+  const metricCardIds = ['card_blood_pressure', 'card_blood_glucose', 'card_total_cholesterol'];
+  let matchedCardGradient: string | null = null;
+
+  for (const cardId of metricCardIds) {
+    const cardEl = document.getElementById(cardId);
+    if (cardEl) {
+      const cardRect = cardEl.getBoundingClientRect();
+      if (cardRect.top <= targetY && cardRect.bottom >= targetY - 1) {
+        const containerRect = scrollEl
+          ? scrollEl.getBoundingClientRect()
+          : { left: 0, right: typeof window !== 'undefined' ? window.innerWidth : 402, width: 402 };
+        const leftPx = Math.max(0, Math.round(cardRect.left - containerRect.left));
+        const rightPx = Math.min(Math.round(containerRect.width), Math.round(cardRect.right - containerRect.left));
+        matchedCardGradient = `linear-gradient(to right, #F2F4F6 0px, #F2F4F6 ${leftPx}px, #FFFFFF ${leftPx}px, #FFFFFF ${rightPx}px, #F2F4F6 ${rightPx}px, #F2F4F6 100%)`;
+        break;
+      }
+    }
+  }
+
+  if (matchedCardGradient) {
+    document.body.style.setProperty('--summary-bottom-bg', matchedCardGradient);
+    return;
+  }
+
+  // 3. 섹션 단위 배경색 매핑 (아래쪽 섹션부터 우선 판별)
+  const sections = [
+    { id: 'summary_footer', bg: '#F2F4F6' },
+    { id: 'summary_disclaimer', bg: '#F2F4F6' },
+    { id: 'health_checkup_details', bg: '#FFFFFF' },
+    { id: 'key_health_metrics', bg: '#F2F4F6' },
+    { id: 'health_summary_card', bg: '#EAF5EF' },
+  ];
+
+  let matchedBg = '#F2F4F6';
+  for (const section of sections) {
+    const el = document.getElementById(section.id);
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= targetY && rect.bottom >= targetY - 1) {
+        matchedBg = section.bg;
+        break;
+      }
+    }
+  }
+
+  document.body.style.setProperty('--summary-bottom-bg', matchedBg);
+}
+
 export function SummaryCardView({
   data,
   loadingSummary = false,
@@ -173,43 +247,6 @@ export function SummaryCardView({
       setPortalTarget(scrollContainer.parentElement);
     }
 
-    const updateBottomBg = () => {
-      const scrollEl = document.getElementById('mockup-scroll-container');
-      const targetY = scrollEl
-        ? scrollEl.getBoundingClientRect().bottom - 2
-        : typeof window !== 'undefined' ? window.innerHeight - 2 : 800;
-
-      // 화면 하단 접촉 섹션별 배경색 매핑 (아래쪽 섹션부터 우선 판별)
-      const sections = [
-        { id: 'summary_footer', bg: '#F2F4F6' },
-        { id: 'summary_disclaimer', bg: '#F2F4F6' },
-        { id: 'health_checkup_details', bg: '#FFFFFF' },
-        { id: 'key_health_metrics', bg: '#F2F4F6' },
-        { id: 'health_summary_card', bg: '#EAF5EF' },
-      ];
-
-      let matchedBg = '#F2F4F6';
-      for (const section of sections) {
-        const el = document.getElementById(section.id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= targetY && rect.bottom >= targetY - 1) {
-            matchedBg = section.bg;
-            break;
-          }
-        }
-      }
-
-      if (scrollEl) {
-        const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5;
-        if (atBottom) {
-          matchedBg = '#F2F4F6';
-        }
-      }
-
-      document.body.style.setProperty('--summary-bottom-bg', matchedBg);
-    };
-
     const handleScroll = () => {
       const scrollEl = document.getElementById('mockup-scroll-container');
       if (scrollEl && scrollEl.scrollTop > 10) {
@@ -217,11 +254,11 @@ export function SummaryCardView({
       } else {
         setIsScrolled(window.scrollY > 10);
       }
-      updateBottomBg();
+      updateSummaryBottomBg();
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', updateBottomBg, { passive: true });
+    window.addEventListener('resize', updateSummaryBottomBg, { passive: true });
     if (scrollContainer) {
       scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
     }
@@ -229,7 +266,7 @@ export function SummaryCardView({
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', updateBottomBg);
+      window.removeEventListener('resize', updateSummaryBottomBg);
       if (scrollContainer) {
         scrollContainer.removeEventListener('scroll', handleScroll);
       }
@@ -266,43 +303,15 @@ export function SummaryCardView({
       return;
     }
 
-    const updateBottomBg = () => {
-      const scrollEl = document.getElementById('mockup-scroll-container');
-      const targetY = scrollEl
-        ? scrollEl.getBoundingClientRect().bottom - 2
-        : typeof window !== 'undefined' ? window.innerHeight - 2 : 800;
-
-      const sections = [
-        { id: 'summary_footer', bg: '#F2F4F6' },
-        { id: 'summary_disclaimer', bg: '#F2F4F6' },
-        { id: 'health_checkup_details', bg: '#FFFFFF' },
-        { id: 'key_health_metrics', bg: '#F2F4F6' },
-        { id: 'health_summary_card', bg: '#EAF5EF' },
-      ];
-
-      let matchedBg = '#F2F4F6';
-      for (const section of sections) {
-        const el = document.getElementById(section.id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= targetY && rect.bottom >= targetY - 1) {
-            matchedBg = section.bg;
-            break;
-          }
-        }
-      }
-
-      if (scrollEl) {
-        const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5;
-        if (atBottom) {
-          matchedBg = '#F2F4F6';
-        }
-      }
-
-      document.body.style.setProperty('--summary-bottom-bg', matchedBg);
+    updateSummaryBottomBg();
+    const t1 = setTimeout(updateSummaryBottomBg, 50);
+    const t2 = setTimeout(updateSummaryBottomBg, 150);
+    const t3 = setTimeout(updateSummaryBottomBg, 300);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
     };
-
-    updateBottomBg();
   }, [loadingSummary, summaryError, summaryData, data, expandedCards, detailExpanded, visibleDetailItems?.length]);
 
   // 1. S-02-01: Loading State
@@ -555,6 +564,17 @@ export function SummaryCardView({
   const heroImageSrc = data?.heroImageSrc || selectedHero.path;
   const heroImageAlt = selectedHero.alt;
 
+  // 2-1: 세부 검진 항목 비정상 시 상단 타이틀 연동
+  const displayHeroTitleHighlight =
+    selectedHero.ruleMatched === '2-1'
+      ? '세부 검진 항목에'
+      : heroTitleHighlight;
+
+  const displayHeroTitleRest =
+    selectedHero.ruleMatched === '2-1'
+      ? '확인이 필요해요'
+      : heroTitleRest;
+
   // Helper for badge colors
   const getBadgeStyle = (grade: string) => {
     switch (grade) {
@@ -668,8 +688,8 @@ export function SummaryCardView({
         <div className="relative z-10 text-center px-6">
           {/* Main Title: 2 lines */}
           <h2 className="text-[24px] font-bold leading-[1.3] tracking-tight">
-            <span className="text-[#2E9E6B] block">{heroTitleHighlight}</span>
-            <span className="text-[#173B35] block">{heroTitleRest}</span>
+            <span className="text-[#2E9E6B] block">{displayHeroTitleHighlight}</span>
+            <span className="text-[#173B35] block">{displayHeroTitleRest}</span>
           </h2>
 
           {/* Date & Clinic */}
@@ -696,7 +716,7 @@ export function SummaryCardView({
         </div>
 
         {/* Card 1: 혈압 */}
-        <article className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
+        <article id="card_blood_pressure" className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-[18px] font-bold text-[#173B35]">{bpName}</span>
@@ -919,9 +939,9 @@ export function SummaryCardView({
                 <div className="w-full max-w-[294px] mx-auto mt-3">
                   <img
                     src="/images/summary/hospital-consultation.svg"
-                    alt="병원 상담을 권장해요. 정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요. 실제 면제 조건 충족 여부는 병원 확인이 필요합니다"
+                    alt="병원 상담을 권장해요. 정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요. 실제 면제 여부는 병원 확인이 필요해요."
                     width={294}
-                    height={132}
+                    height={131}
                     className="w-full h-auto rounded-[15px] block select-none"
                   />
                 </div>
@@ -940,7 +960,7 @@ export function SummaryCardView({
         </article>
 
         {/* Card 2: 혈당 */}
-        <article className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
+        <article id="card_blood_glucose" className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-[18px] font-bold text-[#173B35]">{glucoseName}</span>
@@ -1120,9 +1140,9 @@ export function SummaryCardView({
                 <div className="w-full max-w-[294px] mx-auto mt-3">
                   <img
                     src="/images/summary/hospital-consultation.svg"
-                    alt="병원 상담을 권장해요. 정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요. 실제 면제 조건 충족 여부는 병원 확인이 필요합니다"
+                    alt="병원 상담을 권장해요. 정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요. 실제 면제 여부는 병원 확인이 필요해요."
                     width={294}
-                    height={132}
+                    height={131}
                     className="w-full h-auto rounded-[15px] block select-none"
                   />
                 </div>
@@ -1141,7 +1161,7 @@ export function SummaryCardView({
         </article>
 
         {/* Card 3: 총콜레스테롤 */}
-        <article className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
+        <article id="card_total_cholesterol" className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-[18px] font-bold text-[#173B35]">{cholName}</span>

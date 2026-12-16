@@ -39,9 +39,9 @@ input:focus-visible {
 
 /* 건강요약카드 화면 전용: 하단 베젤 및 홈 인디케이터 배경 동적 연동 및 틈새 제거 */
 body:has(#summary_card_view) #mockup-scroll-container + div {
-  background-color: var(--summary-bottom-bg, #FFFFFF) !important;
+  background: var(--summary-bottom-bg, #FFFFFF) !important;
   margin-top: -1px !important;
   position: relative !important;
   z-index: 40 !important;
-  transition: background-color 150ms ease-out;
+  transition: background 150ms ease-out;
 }
