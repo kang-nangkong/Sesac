@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronDown,
   ChevronUp,
@@ -158,6 +159,7 @@ export function SummaryCardView({
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   const showDevReset =
     isDevMode ||
@@ -165,6 +167,11 @@ export function SummaryCardView({
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
 
   useEffect(() => {
+    const scrollContainer = document.getElementById('mockup-scroll-container');
+    if (scrollContainer?.parentElement) {
+      setPortalTarget(scrollContainer.parentElement);
+    }
+
     const handleScroll = () => {
       const scrollEl = document.getElementById('mockup-scroll-container');
       if (scrollEl && scrollEl.scrollTop > 10) {
@@ -175,7 +182,6 @@ export function SummaryCardView({
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    const scrollContainer = document.getElementById('mockup-scroll-container');
     if (scrollContainer) {
       scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
     }
@@ -466,46 +472,62 @@ export function SummaryCardView({
 
       {/* Keep the safe area inside the opaque header and reserve its full height. */}
       <div aria-hidden="true" className="shrink-0 bg-[#EAF5EF]" style={{ height: 'calc(48px + max(env(safe-area-inset-top, 0px), 12px))' }} />
-      <header
-        id="top_navigation_bar"
-        className={`top_navigation_bar fixed top-0 inset-x-0 mx-auto z-30 w-full max-w-[402px] transition-colors duration-200 ${
-          isScrolled
-            ? 'bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
-            : 'bg-[#EAF5EF]'
-        }`}
-        style={{
-          paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)',
-        }}
-      >
-        <div className="relative h-[48px] flex items-center justify-between px-4 pb-1">
-          {/* S-02-03 Circular Hamburger Button */}
-          <button
-            type="button"
-            onClick={() => {
-              if (onHamburgerClick) {
-                onHamburgerClick();
-              }
-              setIsDrawerOpen(true);
+      {(() => {
+        const topNavJsx = (
+          <header
+            id="top_navigation_bar"
+            className={`top_navigation_bar fixed top-0 inset-x-0 mx-auto z-30 w-full max-w-[402px] transition-colors duration-200 ${
+              isScrolled
+                ? 'bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
+                : 'bg-[#EAF5EF]'
+            }`}
+            style={{
+              paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)',
+              ...(portalTarget
+                ? {
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    width: '100%',
+                    maxWidth: '100%',
+                    paddingTop: '44px',
+                  }
+                : {}),
             }}
-            aria-label="메뉴 열기"
-            className="w-[44px] h-[44px] rounded-full bg-white shadow-[0_8px_40px_rgba(0,0,0,0.12)] flex items-center justify-center transition-all hover:bg-white active:scale-95 focus:outline-none z-10 cursor-pointer"
           >
-            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M15 17H28" stroke="#1A1A1A" strokeWidth="2" strokeLinecap="round" />
-              <path d="M15 22H28" stroke="#1A1A1A" strokeWidth="2" strokeLinecap="round" />
-              <path d="M15 27H28" stroke="#1A1A1A" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
+            <div className="relative h-[48px] flex items-center justify-between px-4 pb-1">
+              {/* S-02-03 Circular Hamburger Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (onHamburgerClick) {
+                    onHamburgerClick();
+                  }
+                  setIsDrawerOpen(true);
+                }}
+                aria-label="메뉴 열기"
+                className="w-[44px] h-[44px] rounded-full bg-white shadow-[0_8px_40px_rgba(0,0,0,0.12)] flex items-center justify-center transition-all hover:bg-white active:scale-95 focus:outline-none z-10 cursor-pointer"
+              >
+                <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M15 17H28" stroke="#1A1A1A" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M15 22H28" stroke="#1A1A1A" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M15 27H28" stroke="#1A1A1A" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </button>
 
-          {/* S-02-03 Centered Title: 건강요약 */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <h1 className="text-[17px] font-bold text-[#1A1A1A] tracking-tight">건강요약</h1>
-          </div>
+              {/* S-02-03 Centered Title: 건강요약 */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <h1 className="text-[17px] font-bold text-[#1A1A1A] tracking-tight">건강요약</h1>
+              </div>
 
-          {/* Invisible Spacer to keep center alignment balanced */}
-          <div className="w-[44px] h-[44px] pointer-events-none" aria-hidden="true" />
-        </div>
-      </header>
+              {/* Invisible Spacer to keep center alignment balanced */}
+              <div className="w-[44px] h-[44px] pointer-events-none" aria-hidden="true" />
+            </div>
+          </header>
+        );
+        return portalTarget ? createPortal(topNavJsx, portalTarget) : topNavJsx;
+      })()}
 
       {/* 2. Hero Health Summary Card (health_summary_card) */}
       <section
@@ -1268,203 +1290,242 @@ export function SummaryCardView({
       {/* Footer Area: Bottom scroll clearance for floating button */}
       <footer className="bg-white h-16" />
 
-      {/* AI Chatbot Floating Action Button (FAB) - Exact match to S-02-03 mvp 범위 디자인.svg: x=304, y=2212, w=64, h=64 */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 max-w-[402px] w-full pointer-events-none flex justify-end px-5 z-40">
-        <button
-          type="button"
-          onClick={onChatbotFloatingClick || onChatbotClick || handleLandingChatbot}
-          className="pointer-events-auto w-[64px] h-[64px] rounded-full shadow-[1px_4px_16px_rgba(0,0,0,0.12)] hover:shadow-[1px_6px_22px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#2E9E6B] focus:ring-offset-2 cursor-pointer"
-          aria-label="AI 챗봇 상담하기"
-          title="AI 챗봇 상담하기"
-        >
-          <FloatingChatbotIcon size={64} />
-        </button>
-      </div>
+      {/* AI Chatbot Floating Action Button (FAB) - Exact match to S-02-03 mvp 범위 디자인.svg: x=304, y=2212, w=64, h=64, right=34, bottom=44 */}
+      {(() => {
+        const chatbotFabJsx = (
+          <div
+            className="fixed bottom-[44px] left-1/2 -translate-x-1/2 max-w-[402px] w-full pointer-events-none flex justify-end pr-[34px] z-40"
+            style={{
+              bottom: 'calc(24px + max(env(safe-area-inset-bottom, 0px), 20px))',
+              paddingRight: '34px',
+              ...(portalTarget
+                ? {
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    width: '100%',
+                    maxWidth: '100%',
+                    transform: 'none',
+                    pointerEvents: 'none',
+                  }
+                : {}),
+            }}
+          >
+            <button
+              type="button"
+              onClick={onChatbotFloatingClick || onChatbotClick || handleLandingChatbot}
+              className="pointer-events-auto w-[64px] h-[64px] rounded-full shadow-[1px_4px_16px_rgba(0,0,0,0.12)] hover:shadow-[1px_6px_22px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#2E9E6B] focus:ring-offset-2 cursor-pointer"
+              aria-label="AI 챗봇 상담하기"
+              title="AI 챗봇 상담하기"
+            >
+              <FloatingChatbotIcon size={64} />
+            </button>
+          </div>
+        );
+        return portalTarget ? createPortal(chatbotFabJsx, portalTarget) : chatbotFabJsx;
+      })()}
 
       {/* Slide-over Menu Drawer (Opened via Hamburger button) */}
-      {isDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="전체 메뉴">
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
-            onClick={() => setIsDrawerOpen(false)}
-            aria-hidden="true"
-          />
-
-          {/* Drawer Panel */}
-          <div className="relative w-full max-w-[320px] bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
-            {/* Drawer Header */}
-            <div className="flex items-center justify-between p-5 border-b border-gray-100 bg-[#EAF5EF]/40">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#2E9E6B]" />
-                <h2 className="text-[16px] font-bold text-[#173B35]">하루 (HARU)</h2>
-              </div>
-              <button
-                type="button"
+      {isDrawerOpen &&
+        (() => {
+          const drawerJsx = (
+            <div
+              className="fixed inset-0 z-50 flex"
+              style={portalTarget ? { position: 'absolute', inset: 0, zIndex: 50 } : undefined}
+              role="dialog"
+              aria-modal="true"
+              aria-label="전체 메뉴"
+            >
+              {/* Backdrop */}
+              <div
+                className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+                style={portalTarget ? { position: 'absolute', inset: 0 } : undefined}
                 onClick={() => setIsDrawerOpen(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100 transition-colors"
-                aria-label="닫기"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+                aria-hidden="true"
+              />
 
-            {/* User Checkup Info Summary */}
-            <div className="p-5 border-b border-gray-100 bg-[#F8FAFA]">
-              <span className="text-[11px] font-semibold text-[#2E9E6B] bg-[#EAF5EF] px-2 py-0.5 rounded-full">
-                건강검진 기록
-              </span>
-              <p className="text-[15px] font-bold text-[#1A1A1A] mt-2">{orgName}</p>
-              <p className="text-[12px] text-[#5F6B66]">{checkupDate} 검진 완료</p>
-            </div>
-
-            {/* Navigation & Menu Items */}
-            <nav className="flex-1 overflow-y-auto p-4 space-y-1.5 text-[14px]">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDrawerOpen(false);
-                  handleLandingChatbot();
-                }}
-                className="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[#173B35] bg-[#EAF5EF]/60 hover:bg-[#EAF5EF] font-bold transition-colors text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <MessageSquare className="w-4 h-4 text-[#2E9E6B]" />
-                  <span>AI 루루와 1:1 상담</span>
+              {/* Drawer Panel */}
+              <div className="relative w-full max-w-[320px] bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
+                {/* Drawer Header */}
+                <div className="flex items-center justify-between p-5 border-b border-gray-100 bg-[#EAF5EF]/40">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#2E9E6B]" />
+                    <h2 className="text-[16px] font-bold text-[#173B35]">하루 (HARU)</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsDrawerOpen(false)}
+                    className="p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100 transition-colors"
+                    aria-label="닫기"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
-                <span className="text-[11px] bg-[#2E9E6B] text-white px-1.5 py-0.5 rounded font-normal">
-                  상담하기
-                </span>
-              </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDrawerOpen(false);
-                  const detailElem =
-                    document.getElementById('health_checkup_details') ||
-                    document.getElementById('s03-detail-section');
-                  if (detailElem) {
-                    detailElem.scrollIntoView({ behavior: 'smooth' });
-                  }
-                }}
-                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-[#1A1A1A] hover:bg-gray-100 font-medium transition-colors text-left"
-              >
-                <ChevronDown className="w-4 h-4 text-gray-500" />
-                <span>세부 검진 항목 바로가기</span>
-              </button>
+                {/* User Checkup Info Summary */}
+                <div className="p-5 border-b border-gray-100 bg-[#F8FAFA]">
+                  <span className="text-[11px] font-semibold text-[#2E9E6B] bg-[#EAF5EF] px-2 py-0.5 rounded-full">
+                    건강검진 기록
+                  </span>
+                  <p className="text-[15px] font-bold text-[#1A1A1A] mt-2">{orgName}</p>
+                  <p className="text-[12px] text-[#5F6B66]">{checkupDate} 검진 완료</p>
+                </div>
 
-              {onRetrySummary && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsDrawerOpen(false);
-                    onRetrySummary();
-                  }}
-                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-[#1A1A1A] hover:bg-gray-100 font-medium transition-colors text-left"
-                >
-                  <RefreshCw className="w-4 h-4 text-gray-500" />
-                  <span>검진 데이터 새로고침</span>
-                </button>
-              )}
-
-              {onLogout && (
-                <div className="pt-4 mt-4 border-t border-gray-100">
+                {/* Navigation & Menu Items */}
+                <nav className="flex-1 overflow-y-auto p-4 space-y-1.5 text-[14px]">
                   <button
                     type="button"
                     onClick={() => {
                       setIsDrawerOpen(false);
-                      onLogout();
+                      handleLandingChatbot();
                     }}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[#5F6B66] hover:bg-gray-100 hover:text-black font-medium transition-colors text-left"
+                    className="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[#173B35] bg-[#EAF5EF]/60 hover:bg-[#EAF5EF] font-bold transition-colors text-left"
                   >
-                    <LogOut className="w-4 h-4 text-gray-400" />
-                    <span>로그아웃</span>
+                    <div className="flex items-center gap-3">
+                      <MessageSquare className="w-4 h-4 text-[#2E9E6B]" />
+                      <span>AI 루루와 1:1 상담</span>
+                    </div>
+                    <span className="text-[11px] bg-[#2E9E6B] text-white px-1.5 py-0.5 rounded font-normal">
+                      상담하기
+                    </span>
                   </button>
-                </div>
-              )}
 
-              {/* 개발 전용 회원 초기화 버튼 (NODE_ENV !== 'production' 또는 isDevMode 활성 시에만 노출) */}
-              {showDevReset && onDevResetUser && (
-                <div className="pt-3 mt-3 border-t border-dashed border-red-200">
                   <button
                     type="button"
                     onClick={() => {
                       setIsDrawerOpen(false);
-                      setIsResetModalOpen(true);
+                      const detailElem =
+                        document.getElementById('health_checkup_details') ||
+                        document.getElementById('s03-detail-section');
+                      if (detailElem) {
+                        detailElem.scrollIntoView({ behavior: 'smooth' });
+                      }
                     }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 font-medium transition-colors text-left text-xs"
-                    data-testid="btn-dev-reset-user"
+                    className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-[#1A1A1A] hover:bg-gray-100 font-medium transition-colors text-left"
                   >
-                    <Trash2 className="w-4 h-4 text-red-500" />
-                    <span>[개발용] 내 회원정보 초기화</span>
+                    <ChevronDown className="w-4 h-4 text-gray-500" />
+                    <span>세부 검진 항목 바로가기</span>
                   </button>
-                </div>
-              )}
-            </nav>
 
-            {/* Drawer Footer */}
-            <div className="p-4 border-t border-gray-100 text-center text-[11px] text-[#8C9691] bg-gray-50">
-              <p>하루 (HARU) Health Summary v0.1.0</p>
-              <p className="mt-0.5 text-gray-400">© 2026 HARU Team. All rights reserved.</p>
+                  {onRetrySummary && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDrawerOpen(false);
+                        onRetrySummary();
+                      }}
+                      className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-[#1A1A1A] hover:bg-gray-100 font-medium transition-colors text-left"
+                    >
+                      <RefreshCw className="w-4 h-4 text-gray-500" />
+                      <span>검진 데이터 새로고침</span>
+                    </button>
+                  )}
+
+                  {onLogout && (
+                    <div className="pt-4 mt-4 border-t border-gray-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsDrawerOpen(false);
+                          onLogout();
+                        }}
+                        className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[#5F6B66] hover:bg-gray-100 hover:text-black font-medium transition-colors text-left"
+                      >
+                        <LogOut className="w-4 h-4 text-gray-400" />
+                        <span>로그아웃</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* 개발 전용 회원 초기화 버튼 (NODE_ENV !== 'production' 또는 isDevMode 활성 시에만 노출) */}
+                  {showDevReset && onDevResetUser && (
+                    <div className="pt-3 mt-3 border-t border-dashed border-red-200">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsDrawerOpen(false);
+                          setIsResetModalOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 font-medium transition-colors text-left text-xs"
+                        data-testid="btn-dev-reset-user"
+                      >
+                        <Trash2 className="w-4 h-4 text-red-500" />
+                        <span>[개발용] 내 회원정보 초기화</span>
+                      </button>
+                    </div>
+                  )}
+                </nav>
+
+                {/* Drawer Footer */}
+                <div className="p-4 border-t border-gray-100 text-center text-[11px] text-[#8C9691] bg-gray-50">
+                  <p>하루 (HARU) Health Summary v0.1.0</p>
+                  <p className="mt-0.5 text-gray-400">© 2026 HARU Team. All rights reserved.</p>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          );
+          return portalTarget ? createPortal(drawerJsx, portalTarget) : drawerJsx;
+        })()}
 
       {/* 개발 전용 회원정보 초기화 확인 모달 */}
-      {isResetModalOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reset-modal-title"
-        >
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setIsResetModalOpen(false)}
-            aria-hidden="true"
-          />
-
-          {/* Modal Content */}
-          <div className="relative w-full max-w-[340px] bg-white rounded-2xl p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <h3
-              id="reset-modal-title"
-              className="text-[17px] font-bold text-center text-[#1A1A1A] mb-2"
+      {isResetModalOpen &&
+        (() => {
+          const resetModalJsx = (
+            <div
+              className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+              style={portalTarget ? { position: 'absolute', inset: 0, zIndex: 60 } : undefined}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="reset-modal-title"
             >
-              회원정보를 초기화할까요?
-            </h3>
-            <p className="text-[13px] text-[#5F6B66] text-center mb-6 leading-relaxed">
-              현재 계정의 가입 정보 및 건강검진 데이터가 영구적으로 삭제됩니다. 계속하시겠습니까?
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
+              {/* Backdrop */}
+              <div
+                className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+                style={portalTarget ? { position: 'absolute', inset: 0 } : undefined}
                 onClick={() => setIsResetModalOpen(false)}
-                className="flex-1 py-3 rounded-xl border border-gray-300 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors"
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsResetModalOpen(false);
-                  if (onDevResetUser) {
-                    onDevResetUser();
-                  }
-                }}
-                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition-colors shadow-sm"
-              >
-                초기화하기
-              </button>
+                aria-hidden="true"
+              />
+
+              {/* Modal Content */}
+              <div className="relative w-full max-w-[340px] bg-white rounded-2xl p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-150">
+                <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <h3
+                  id="reset-modal-title"
+                  className="text-[17px] font-bold text-center text-[#1A1A1A] mb-2"
+                >
+                  회원정보를 초기화할까요?
+                </h3>
+                <p className="text-[13px] text-[#5F6B66] text-center mb-6 leading-relaxed">
+                  현재 계정의 가입 정보 및 건강검진 데이터가 영구적으로 삭제됩니다. 계속하시겠습니까?
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsResetModalOpen(false)}
+                    className="flex-1 py-3 rounded-xl border border-gray-300 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors"
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsResetModalOpen(false);
+                      if (onDevResetUser) {
+                        onDevResetUser();
+                      }
+                    }}
+                    className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition-colors shadow-sm"
+                  >
+                    초기화하기
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          );
+          return portalTarget ? createPortal(resetModalJsx, portalTarget) : resetModalJsx;
+        })()}
     </div>
   );
 }
