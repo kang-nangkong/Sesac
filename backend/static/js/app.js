@@ -1108,13 +1108,6 @@ function initEventListeners() {
     });
   }
 
-  const btnHeaderConfirmAuth = document.getElementById("btnHeaderConfirmAuth");
-  if (btnHeaderConfirmAuth) {
-    btnHeaderConfirmAuth.addEventListener("click", () => {
-      const appName = STATE.loginTypeLevel === "6" ? "네이버" : "카카오톡";
-      showToast(`${appName}에서 인증을 마친 후 아래 [인증 했어요]를 눌러주세요.`);
-    });
-  }
 
   const btnResendFirstAuth = document.getElementById("btnResendFirstAuth");
   if (btnResendFirstAuth) {

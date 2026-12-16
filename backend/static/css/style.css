@@ -1727,30 +1727,11 @@ body {
   letter-spacing: -0.3px;
 }
 
-.s03-btn-confirm {
-  font-size: 14.5px;
-  font-weight: 600;
-  color: #191F28;
-}
-
 .s03-header-spacer {
   width: 42px;
   height: 42px;
   visibility: hidden;
-}
-
-/* S-01-03 keeps the confirmation button removed, while S-01-05 displays it */
-#screenAuthWaiting:not(.is-s05) #btnHeaderConfirmAuth {
-  display: none !important;
-}
-#screenAuthWaiting:not(.is-s05) #s03HeaderSpacer {
-  display: block !important;
-}
-#screenAuthWaiting.is-s05 #btnHeaderConfirmAuth {
-  display: flex !important;
-}
-#screenAuthWaiting.is-s05 #s03HeaderSpacer {
-  display: none !important;
+  pointer-events: none;
 }
 
 .s03-title-zone {
