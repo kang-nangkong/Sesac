@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>HARU 하루 - 맞춤 건강검진 케어</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=20261215_08">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261216_08">
+  <!-- Preload Splash Visual Assets to prevent flicker / render delay -->
+  <link rel="preload" as="image" href="/static/splash/splash01_card_bp.png">
+  <link rel="preload" as="image" href="/static/splash/splash01_character_heart.png">
+  <link rel="preload" as="image" href="/static/splash/splash01_card_cholesterol.png">
+  <link rel="preload" as="image" href="/static/splash/splash02_report_card.png">
 </head>
 <body>
 
@@ -62,74 +67,74 @@
         </div>
       </section>
 
-      <!-- S-00-02_splash01: 첫 번째 스플래시 화면 -->
-      <section class="screen screen-splash screen-splash01" id="screenSplash01">
-        <div class="splash-header-zone">
-          <h1 class="splash-title">검진 결과를 연동해 주세요</h1>
-          <p class="splash-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
-        </div>
+      <!-- S-00-02: 스플래시 화면 슬라이더 컨테이너 (고정 그라데이션 배경 및 단일 슬라이드 컨테이너) -->
+      <section class="screen screen-splash-container" id="screenSplashContainer">
+        <div class="splash-slider-track" id="splashSliderTrack">
+          <!-- S-00-02_splash01: 첫 번째 스플래시 슬라이드 -->
+          <div class="splash-slide screen-splash01" id="screenSplash01">
+            <div class="splash-header-zone">
+              <h1 class="splash-title">검진 결과를 연동해 주세요</h1>
+              <p class="splash-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
+            </div>
 
-        <!-- S-00-02_splash01 전용 독립 멀티 레이어 메인 비주얼 영역 (화면 높이 약 27~58%) -->
-        <div class="splash01-visual-stage">
-          <!-- ① 혈압 카드 (화면 왼쪽 가장자리에 붙여 배치, 너비 약 60%) -->
-          <div class="splash01-card-bp">
-            <img src="/static/splash/splash01_card_bp.png" alt="혈압 주의 138/86 mmHg" class="splash01-img-bp">
+            <!-- S-00-02_splash01 전용 독립 멀티 레이어 메인 비주얼 영역 (화면 높이 약 27~58%) -->
+            <div class="splash01-visual-stage">
+              <!-- ① 혈압 카드 (화면 왼쪽 가장자리에 붙여 배치, 너비 약 60%) -->
+              <div class="splash01-card-bp">
+                <img src="/static/splash/splash01_card_bp.png" alt="혈압 주의 138/86 mmHg" class="splash01-img-bp">
+              </div>
+
+              <!-- ② 하트 캐릭터 (종이와 돋보기를 들고 있는 하트 캐릭터 원본 에셋, 너비 약 44%, z-index 상위) -->
+              <div class="splash01-char-heart">
+                <img src="/static/splash/splash01_character_heart.png" alt="하루 하트 캐릭터" class="splash01-img-heart">
+              </div>
+
+              <!-- ③ 총콜레스테롤 카드 (캐릭터 하단, 화면 왼쪽 약 23% 시작, 오른쪽 끝까지 이어짐, 너비 약 77%) -->
+              <div class="splash01-card-cholesterol">
+                <img src="/static/splash/splash01_card_cholesterol.png" alt="총콜레스테롤 정상 180 mg/dL" class="splash01-img-cholesterol">
+              </div>
+            </div>
+
+            <!-- 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) -->
+            <div class="splash-content-zone splash01-content-zone">
+              <h2 class="splash-headline">어렴풋이 알고 있던 용어를<br>이해하기 쉽게</h2>
+              <p class="splash-subdesc">결과지 속 낯선용어, 쉬운 말로 풀어드려요</p>
+            </div>
           </div>
 
-          <!-- ② 하트 캐릭터 (종이와 돋보기를 들고 있는 하트 캐릭터 원본 에셋, 너비 약 44%, z-index 상위) -->
-          <div class="splash01-char-heart">
-            <img src="/static/splash/splash01_character_heart.png" alt="하루 하트 캐릭터" class="splash01-img-heart">
-          </div>
+          <!-- S-00-02_splash02: 두 번째 스플래시 슬라이드 -->
+          <div class="splash-slide screen-splash02" id="screenSplash02">
+            <div class="splash-header-zone">
+              <h1 class="splash-title">검진 결과를 연동해 주세요</h1>
+              <p class="splash-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
+            </div>
 
-          <!-- ③ 총콜레스테롤 카드 (캐릭터 하단, 화면 왼쪽 약 23% 시작, 오른쪽 끝까지 이어짐, 너비 약 77%) -->
-          <div class="splash01-card-cholesterol">
-            <img src="/static/splash/splash01_card_cholesterol.png" alt="총콜레스테롤 정상 180 mg/dL" class="splash01-img-cholesterol">
-          </div>
-        </div>
+            <!-- S-00-02_splash02 전용 독립 멀티 레이어 메인 비주얼 영역 (화면 상단 약 19% 시작) -->
+            <div class="splash02-visual-stage">
+              <!-- ① 세부 검진 항목 카드 (화면 가로 중앙, 너비 약 48%, 상단 약 19%) -->
+              <div class="splash02-card-report">
+                <img src="/static/splash/splash02_report_card.png" alt="세부 검진 항목" class="splash02-img-report">
+              </div>
 
-        <!-- 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) -->
-        <div class="splash-content-zone splash01-content-zone">
-          <h2 class="splash-headline">어렴풋이 알고 있던 용어를<br>이해하기 쉽게</h2>
-          <p class="splash-subdesc">결과지 속 낯선용어, 쉬운 말로 풀어드려요</p>
-        </div>
+              <!-- ② 하트 캐릭터 (검진표 좌하단 겹치며 돋보기로 가리키는 느낌, 너비 약 43%, z-index 상위) -->
+              <div class="splash02-char-heart">
+                <img src="/static/splash/splash02_character_heart.png" alt="하루 하트 캐릭터" class="splash02-img-heart">
+              </div>
+            </div>
 
-        <div class="splash-bottom-cta">
-          <button type="button" class="btn btn-primary splash-btn" id="btnSplashNext">
-            다음
-          </button>
-          <div class="home-indicator"></div>
-        </div>
-      </section>
-
-      <!-- S-00-02_splash02: 두 번째 스플래시 화면 -->
-      <section class="screen screen-splash screen-splash02" id="screenSplash02">
-        <div class="splash-header-zone">
-          <h1 class="splash-title">검진 결과를 연동해 주세요</h1>
-          <p class="splash-subtitle">연동하면 다양한 건강 안내를 받을 수 있어요</p>
-        </div>
-
-        <!-- S-00-02_splash02 전용 독립 멀티 레이어 메인 비주얼 영역 (화면 상단 약 19% 시작) -->
-        <div class="splash02-visual-stage">
-          <!-- ① 세부 검진 항목 카드 (화면 가로 중앙, 너비 약 48%, 상단 약 19%) -->
-          <div class="splash02-card-report">
-            <img src="/static/splash/splash02_report_card.png" alt="세부 검진 항목" class="splash02-img-report">
-          </div>
-
-          <!-- ② 하트 캐릭터 (검진표 좌하단 겹치며 돋보기로 가리키는 느낌, 너비 약 44%, z-index 상위) -->
-          <div class="splash02-char-heart">
-            <img src="/static/splash/splash01_character_heart.png" alt="하루 하트 캐릭터" class="splash02-img-heart">
+            <!-- 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) -->
+            <div class="splash-content-zone splash02-content-zone">
+              <h2 class="splash-headline">검진기관의 주요 지표를<br>한눈에 요약</h2>
+              <p class="splash-subdesc">많은 정보들을 한눈에 보기 쉽게</p>
+            </div>
           </div>
         </div>
 
-        <!-- 설명 문구 텍스트 영역 (메인 카피 약 61%, 서브카피 약 70%) -->
-        <div class="splash-content-zone splash02-content-zone">
-          <h2 class="splash-headline">검진기관의 주요 지표를<br>한눈에 요약</h2>
-          <p class="splash-subdesc">많은 정보들을 한눈에 보기 쉽게</p>
-        </div>
-
-        <div class="splash-bottom-cta">
-          <button type="button" class="btn btn-primary splash-btn" id="btnSplashStart">
-            동의하고 시작하기
+        <!-- 하단 공통 고정 CTA 영역 (슬라이드 컨테이너 바깥 분리 & 크로스페이드 텍스트) -->
+        <div class="splash-bottom-cta" id="splashBottomCta">
+          <button type="button" class="btn btn-primary splash-btn" id="btnSplashCta">
+            <span class="splash-btn-text splash-text-next" id="splashTextNext">다음</span>
+            <span class="splash-btn-text splash-text-start" id="splashTextStart">동의하고 시작하기</span>
           </button>
           <div class="home-indicator"></div>
         </div>

@@ -409,6 +409,48 @@ function showScreen(screenId) {
     const authWaitingEl = document.getElementById("screenAuthWaiting");
     if (authWaitingEl) authWaitingEl.classList.remove("is-s05");
   }
+
+  const appViewport = document.getElementById("appViewport");
+  const deviceContainer = document.querySelector(".mobile-device-container");
+
+  if (screenId === "screenSplash01" || screenId === "screenSplash02") {
+    if (deviceContainer) {
+      deviceContainer.classList.add("splash-active");
+    }
+    document.querySelectorAll(".screen").forEach(s => {
+      if (s.id !== "screenSplashContainer") {
+        s.classList.remove("active", "slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
+      }
+    });
+    const splashContainer = document.getElementById("screenSplashContainer");
+    const track = document.getElementById("splashSliderTrack");
+    const splashCta = document.getElementById("splashBottomCta");
+    if (splashContainer) splashContainer.classList.add("active");
+    if (track) {
+      if (screenId === "screenSplash01") {
+        track.classList.remove("slide-2");
+        if (splashCta) splashCta.classList.remove("is-slide-2");
+      } else {
+        track.classList.add("slide-2");
+        if (splashCta) splashCta.classList.add("is-slide-2");
+      }
+    }
+    if (appViewport) {
+      appViewport.classList.add("splash-active");
+      appViewport.scrollTop = 0;
+    }
+    STATE.currentScreen = screenId;
+    updateCurrentScreenDisplay(screenId);
+    return;
+  }
+
+  if (deviceContainer) {
+    deviceContainer.classList.remove("splash-active");
+  }
+  if (appViewport) {
+    appViewport.classList.remove("splash-active");
+  }
+
   document.querySelectorAll(".screen").forEach(s => {
     s.classList.remove("active", "slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
   });
@@ -417,7 +459,7 @@ function showScreen(screenId) {
     target.classList.add("active");
     STATE.currentScreen = screenId;
     updateCurrentScreenDisplay(screenId);
-    document.getElementById("appViewport").scrollTop = 0;
+    if (appViewport) appViewport.scrollTop = 0;
   }
   if (screenId === "screenAuthWaiting") {
     const providerName = STATE.loginTypeLevel === "6" ? "네이버" : "카카오톡";
@@ -579,8 +621,25 @@ function checkExistingSession() {
     .catch(() => {});
 }
 
+function preloadSplashAssets() {
+  const assets = [
+    "/static/splash/splash01_card_bp.png",
+    "/static/splash/splash01_character_heart.png",
+    "/static/splash/splash01_card_cholesterol.png",
+    "/static/splash/splash02_report_card.png"
+  ];
+  assets.forEach(src => {
+    const img = new Image();
+    img.src = src;
+    if (img.decode) {
+      img.decode().catch(() => {});
+    }
+  });
+}
+
 // ---------------- Event Listeners ----------------
 function initEventListeners() {
+  preloadSplashAssets();
   // 1. 소셜 시작 버튼 (카카오 / 네이버) -> S-00-01 BS (약관 동의 바텀시트) 표시
   document.getElementById("btnKakaoStart").addEventListener("click", () => {
     STATE.socialProvider = "kakao";
@@ -695,7 +754,21 @@ function initEventListeners() {
     btnProceedBsTerms.addEventListener("click", handleProceedSignupTerms);
   }
 
-  // S-00-02 개별 스플래시 화면 버튼 연동 및 좌우 슬라이드 전환
+  // S-00-02 개별 스플래시 화면 버튼 연동 및 공통 고정 CTA 크로스페이드 버튼
+  const btnSplashCta = document.getElementById("btnSplashCta");
+  if (btnSplashCta) {
+    btnSplashCta.addEventListener("click", () => {
+      if (isSplashTransitioning) return;
+      const track = document.getElementById("splashSliderTrack");
+      const isSlide2 = track && track.classList.contains("slide-2");
+      if (!isSlide2) {
+        transitionSplash(1, 2);
+      } else {
+        showScreen("screenIdentityInput");
+      }
+    });
+  }
+
   const btnSplashNext = document.getElementById("btnSplashNext");
   if (btnSplashNext) {
     btnSplashNext.addEventListener("click", () => {
@@ -1157,24 +1230,52 @@ let currentTermsContext = {
   source: null
 };
 
+function resetTermsScroll() {
+  const scrollBody = document.getElementById("termsScrollBody");
+  if (scrollBody) {
+    scrollBody.scrollTop = 0;
+    scrollBody.scrollLeft = 0;
+    if (typeof scrollBody.scrollTo === "function") {
+      try {
+        scrollBody.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      } catch (e) {
+        scrollBody.scrollTo(0, 0);
+      }
+    }
+  }
+  const modal = document.getElementById("modalTermsDetail");
+  if (modal) {
+    modal.scrollTop = 0;
+  }
+  document.querySelectorAll(".terms-table-wrapper").forEach(wrapper => {
+    wrapper.scrollLeft = 0;
+  });
+}
+
 function openTermsModal(type, source = "s00") {
   currentTermsContext = { type, source };
   const modal = document.getElementById("modalTermsDetail");
   const titleEl = document.getElementById("termsDetailTitle");
   const dateEl = document.getElementById("termsDetailDate");
   const contentEl = document.getElementById("termsDetailContent");
-  const scrollBody = document.getElementById("termsScrollBody");
 
   const term = TERMS_DATA[type] || TERMS_DATA.service;
   if (titleEl) titleEl.textContent = term.title;
   if (dateEl) dateEl.textContent = term.date;
   if (contentEl) contentEl.innerHTML = term.content;
-  if (scrollBody) scrollBody.scrollTop = 0;
 
   if (modal) {
     modal.classList.add("active");
     modal.style.display = "flex";
   }
+
+  // 화면 표시 즉시 스크롤 컨테이너 최상단(0) 동기 초기화
+  resetTermsScroll();
+
+  // 브라우저 렌더링 프레임 직전 재확인하여 잔여 스크롤 복원 차단
+  requestAnimationFrame(() => {
+    resetTermsScroll();
+  });
 }
 
 function handleConfirmTermsDetail() {
@@ -1216,6 +1317,7 @@ function handleConfirmTermsDetail() {
 }
 
 function closeTermsModal() {
+  resetTermsScroll();
   const modal = document.getElementById("modalTermsDetail");
   if (modal) {
     modal.classList.remove("active");
@@ -1228,62 +1330,80 @@ let isSplashTransitioning = false;
 
 function transitionSplash(fromSlide, toSlide) {
   if (isSplashTransitioning) return;
-  const s01 = document.getElementById("screenSplash01");
-  const s02 = document.getElementById("screenSplash02");
-  if (!s01 || !s02) return;
+  const track = document.getElementById("splashSliderTrack");
+  const splashContainer = document.getElementById("screenSplashContainer");
+  if (!track || !splashContainer) return;
 
   isSplashTransitioning = true;
+  if (!splashContainer.classList.contains("active")) {
+    splashContainer.classList.add("active");
+  }
+  const deviceContainer = document.querySelector(".mobile-device-container");
+  if (deviceContainer) {
+    deviceContainer.classList.add("splash-active");
+  }
+  const appViewport = document.getElementById("appViewport");
+  if (appViewport) {
+    appViewport.classList.add("splash-active");
+    appViewport.scrollTop = 0;
+  }
+
+  const splashCta = document.getElementById("splashBottomCta");
 
   if (fromSlide === 1 && toSlide === 2) {
-    // S-00-02_splash01이 왼쪽으로 밀려 나가고(-100%), S-00-02_splash02가 오른쪽에서 자연스럽게 들어옴(100% -> 0%)
-    s01.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
-    s02.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
-
-    s01.classList.add("active", "slide-out-left");
-    s02.classList.add("active", "slide-in-right");
-
+    // S-00-02_splash01이 왼쪽으로 밀려 나가고, S-00-02_splash02가 오른쪽에서 자연스럽게 들어옴
+    track.classList.add("slide-2");
+    if (splashCta) splashCta.classList.add("is-slide-2");
     STATE.currentScreen = "screenSplash02";
     updateCurrentScreenDisplay("screenSplash02");
-
-    setTimeout(() => {
-      s01.classList.remove("active", "slide-out-left");
-      s02.classList.remove("slide-in-right");
-      isSplashTransitioning = false;
-    }, 420);
   } else if (fromSlide === 2 && toSlide === 1) {
-    // S-00-02_splash02가 오른쪽으로 밀려 나가고(100%), S-00-02_splash01이 왼쪽에서 자연스럽게 들어옴(-100% -> 0%)
-    s01.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
-    s02.classList.remove("slide-out-left", "slide-in-right", "slide-out-right", "slide-in-left");
-
-    s02.classList.add("active", "slide-out-right");
-    s01.classList.add("active", "slide-in-left");
-
+    // S-00-02_splash02가 오른쪽으로 밀려 나가고, S-00-02_splash01이 왼쪽에서 자연스럽게 들어옴
+    track.classList.remove("slide-2");
+    if (splashCta) splashCta.classList.remove("is-slide-2");
     STATE.currentScreen = "screenSplash01";
     updateCurrentScreenDisplay("screenSplash01");
-
-    setTimeout(() => {
-      s02.classList.remove("active", "slide-out-right");
-      s01.classList.remove("slide-in-left");
-      isSplashTransitioning = false;
-    }, 420);
   } else {
-    isSplashTransitioning = false;
+    if (toSlide === 2) {
+      track.classList.add("slide-2");
+      if (splashCta) splashCta.classList.add("is-slide-2");
+      STATE.currentScreen = "screenSplash02";
+      updateCurrentScreenDisplay("screenSplash02");
+    } else {
+      track.classList.remove("slide-2");
+      if (splashCta) splashCta.classList.remove("is-slide-2");
+      STATE.currentScreen = "screenSplash01";
+      updateCurrentScreenDisplay("screenSplash01");
+    }
   }
+
+  setTimeout(() => {
+    isSplashTransitioning = false;
+  }, 320);
 }
 
 function setSplashSlide(slideNum, animated = true) {
-  if (slideNum === 2) {
-    if (animated) {
-      transitionSplash(1, 2);
-    } else {
-      showScreen("screenSplash02");
-    }
+  const track = document.getElementById("splashSliderTrack");
+  const splashContainer = document.getElementById("screenSplashContainer");
+  if (splashContainer && !splashContainer.classList.contains("active")) {
+    showScreen(slideNum === 2 ? "screenSplash02" : "screenSplash01");
+    return;
+  }
+  if (animated) {
+    transitionSplash(slideNum === 2 ? 1 : 2, slideNum);
   } else {
-    if (animated) {
-      transitionSplash(2, 1);
-    } else {
-      showScreen("screenSplash01");
+    if (track) {
+      const splashCta = document.getElementById("splashBottomCta");
+      if (slideNum === 2) {
+        track.classList.add("slide-2");
+        if (splashCta) splashCta.classList.add("is-slide-2");
+      } else {
+        track.classList.remove("slide-2");
+        if (splashCta) splashCta.classList.remove("is-slide-2");
+      }
     }
+    const screenId = slideNum === 2 ? "screenSplash02" : "screenSplash01";
+    STATE.currentScreen = screenId;
+    updateCurrentScreenDisplay(screenId);
   }
 }
 
