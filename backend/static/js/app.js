@@ -518,6 +518,31 @@ function hidePopup(popupId) {
   document.getElementById(popupId).style.display = "none";
 }
 
+async function resetExpiredRegistrationState() {
+  const expiredId = STATE.registrationId || localStorage.getItem("haru_registration_id");
+  if (expiredId) {
+    try {
+      await fetch(`/api/registration/${expiredId}/cancel`, { method: "POST" });
+    } catch (e) {}
+  }
+  STATE.registrationId = null;
+  STATE.candiySession = null;
+  if (STATE.timerInterval) {
+    clearInterval(STATE.timerInterval);
+    STATE.timerInterval = null;
+  }
+  localStorage.removeItem("haru_registration_id");
+  sessionStorage.removeItem("haru_checkup_retrieving");
+  sessionStorage.removeItem("haru_checkup_reg_id");
+  logDev("🗑️ 만료된 가입 진행 계정 브라우저/서버 세션 완전 초기화 완료");
+}
+
+function handleRegistrationExpired() {
+  logDev("⚠️ 가입 진행 계정 12시간 만료 감지 → 만료 안내 팝업 노출");
+  resetExpiredRegistrationState();
+  showPopup("popupRegistrationExpired");
+}
+
 function logDev(msg) {
   const box = document.getElementById("devStatusLog");
   if (box) {
@@ -583,7 +608,7 @@ function checkExistingSession() {
         fetch(`/api/registration/${savedRegId}/status`)
           .then(res => res.json())
           .then(data => {
-            if (data.success && !data.is_expired) {
+            if (data.success && !data.is_expired && data.status !== "EXPIRED") {
               STATE.registrationId = savedRegId;
 
               // 새로고침 전 조회 진행 중이었거나 서버에서 2차 조회가 진행 중인 경우: 중복 요청 없이 screenProgress 화면 복원 및 폴링
@@ -610,11 +635,12 @@ function checkExistingSession() {
               renderResumeScreen(data);
               showScreen("screenResume");
             } else {
-              sessionStorage.removeItem("haru_checkup_retrieving");
+              logDev(`⚠️ 저장된 가입 진행 계정(${savedRegId}) 만료/무효 확인 → 초기화 및 안내`);
+              handleRegistrationExpired();
             }
           })
           .catch(() => {
-            sessionStorage.removeItem("haru_checkup_retrieving");
+            handleRegistrationExpired();
           });
       }
     })
@@ -764,6 +790,15 @@ function initEventListeners() {
       if (!isSlide2) {
         transitionSplash(1, 2);
       } else {
+        if (!STATE.registrationId) {
+          const saved = localStorage.getItem("haru_registration_id");
+          if (saved) {
+            STATE.registrationId = saved;
+          } else {
+            handleRegistrationExpired();
+            return;
+          }
+        }
         showScreen("screenIdentityInput");
       }
     });
@@ -779,6 +814,15 @@ function initEventListeners() {
   const btnSplashStart = document.getElementById("btnSplashStart");
   if (btnSplashStart) {
     btnSplashStart.addEventListener("click", () => {
+      if (!STATE.registrationId) {
+        const saved = localStorage.getItem("haru_registration_id");
+        if (saved) {
+          STATE.registrationId = saved;
+        } else {
+          handleRegistrationExpired();
+          return;
+        }
+      }
       showScreen("screenIdentityInput");
     });
   }
@@ -1164,6 +1208,14 @@ function initEventListeners() {
     hidePopup("popupExpired");
     showScreen("screenIdentityInput");
   });
+
+  const btnPopupRestartReg = document.getElementById("btnPopupRestartRegistration");
+  if (btnPopupRestartReg) {
+    btnPopupRestartReg.addEventListener("click", () => {
+      hidePopup("popupRegistrationExpired");
+      showScreen("screenIntro");
+    });
+  }
 
   const btnBackToHome = document.getElementById("btnBackToHome");
   if (btnBackToHome) {
@@ -1780,8 +1832,13 @@ async function handleProceedTerms() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ agreements: additionalAgreements })
       });
-      if (!response.ok || !(await response.json()).success) {
-        throw new Error("동의 내용을 저장하지 못했습니다.");
+      const agData = await response.json();
+      if (!response.ok || !agData.success) {
+        if (agData.error_code === "REGISTRATION_EXPIRED" || agData.error_message?.includes("만료")) {
+          handleRegistrationExpired();
+          return;
+        }
+        throw new Error(agData.error_message || "동의 내용을 저장하지 못했습니다.");
       }
       logDev(`✅ 검진 연동 필수 약관 동의 반영 완료 (${STATE.registrationId})`);
     } catch (err) {
@@ -1855,6 +1912,16 @@ async function handleFirstAuthSubmit(e) {
   document.getElementById("btnSubmitFirstAuthText").innerText = "본인확인 중...";
 
   try {
+    if (!STATE.registrationId) {
+      const saved = localStorage.getItem("haru_registration_id");
+      if (saved) {
+        STATE.registrationId = saved;
+      } else {
+        handleRegistrationExpired();
+        return;
+      }
+    }
+
     // 1단계: 별도 본인확인 및 만 19세 성인 판정
     logDev("[1단계] 별도 본인확인 및 만 19세 성인 검증 요청");
     const verifyRes = await fetch(`/api/registration/${STATE.registrationId}/verify-identity`, {
@@ -1871,6 +1938,13 @@ async function handleFirstAuthSubmit(e) {
     const verifyData = await verifyRes.json();
 
     if (!verifyData.success) {
+      if (verifyData.error_code === "REGISTRATION_EXPIRED" || 
+          verifyData.error_message?.includes("만료") || 
+          verifyData.error_message?.includes("유효시간") ||
+          verifyData.error_message?.includes("유효하지 않")) {
+        handleRegistrationExpired();
+        return;
+      }
       if (verifyData.error_code === "MINOR_USER" || verifyData.is_adult === false) {
         logDev(`🛑 만 19세 미만 미성년자 감지 (만 ${verifyData.age}세) → CANDiY 요청 차단 및 가입 중단`);
         showScreen("screenMinor");
@@ -1898,6 +1972,13 @@ async function handleFirstAuthSubmit(e) {
     const firstData = await firstRes.json();
 
     if (!firstData.success) {
+      if (firstData.error_code === "REGISTRATION_EXPIRED" || 
+          firstData.error_message?.includes("만료") || 
+          firstData.error_message?.includes("유효시간") ||
+          firstData.error_message?.includes("유효하지 않")) {
+        handleRegistrationExpired();
+        return;
+      }
       alert(firstData.error_message || "CANDiY 1차 인증 요청에 실패했습니다.");
       return;
     }
@@ -1953,6 +2034,14 @@ async function handleSecondAuthSubmit() {
 
     if (!data.success) {
       sessionStorage.removeItem("haru_checkup_retrieving");
+
+      // 0. 가입 진행 계정 12시간 만료
+      if (data.error_code === "REGISTRATION_EXPIRED" || 
+          data.error_message?.includes("12시간") ||
+          data.error_message?.includes("유효하지 않")) {
+        handleRegistrationExpired();
+        return;
+      }
 
       // 1. 외부 앱 인증 미완료
       if (data.error_code === "AUTH_NOT_COMPLETED" || data.error_code === "4001") {
@@ -2296,14 +2385,12 @@ async function triggerDevTestCase(testCase, subCase = null) {
       if (!setupData.success) return alert("시나리오 준비 실패");
 
       STATE.registrationId = setupData.registration_id;
+      localStorage.setItem("haru_registration_id", setupData.registration_id);
       const statusRes = await fetch(`/api/registration/${STATE.registrationId}/status`);
       const statusData = await statusRes.json();
 
       if (statusData.is_expired || statusData.status === "EXPIRED") {
-        localStorage.removeItem("haru_registration_id");
-        STATE.registrationId = null;
-        showToast("가입 유효시간(12시간)이 지났습니다. 처음부터 다시 진행해 주세요.", 4000);
-        showScreen("screenIntro");
+        handleRegistrationExpired();
       } else {
         alert("만료 상태 검증 실패");
       }

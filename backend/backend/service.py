@@ -50,6 +50,8 @@ class HaruService:
             }
 
         # 3. 신규 가입 진행 계정 생성
+        # 이전 만료/취소된 임시 가입 데이터 정리
+        Storage.delete_pending_by_social(provider, social_uid)
         now = datetime.now(timezone.utc)
         expires_at = now + timedelta(seconds=Config.PENDING_REGISTRATION_LIFETIME_SECONDS)
         reg_id = generate_uuid()

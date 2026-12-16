@@ -124,3 +124,36 @@ def test_dev_setup_scenario_and_reset(client):
     assert res4.status_code == 200
     assert res4.get_json()["success"] is True
 
+def test_expired_registration_api_rejection(client):
+    """12시간 만료된 registration_id로 API 호출 시 REGISTRATION_EXPIRED 에러 코드 반환 검증"""
+    res = client.post("/api/dev/setup-scenario", json={"scenario": "expire_12h"})
+    assert res.status_code == 200
+    expired_reg_id = res.get_json()["registration_id"]
+
+    # 1. verify-identity 호출 시 REGISTRATION_EXPIRED 반환
+    v_res = client.post(f"/api/registration/{expired_reg_id}/verify-identity", json={
+        "legal_name": "홍길동",
+        "birthdate": "19950101",
+        "phone_no": "01012345678",
+        "telecom": "0"
+    })
+    assert v_res.status_code == 400
+    v_data = v_res.get_json()
+    assert v_data["success"] is False
+    assert v_data["error_code"] == "REGISTRATION_EXPIRED"
+
+    # 2. candiy 1st request 호출 시 REGISTRATION_EXPIRED 반환
+    c1_res = client.post(f"/api/registration/{expired_reg_id}/candiy/first-request", json={
+        "login_type": "1",
+        "telecom": "0"
+    })
+    assert c1_res.status_code == 400
+    c1_data = c1_res.get_json()
+    assert c1_data["success"] is False
+    assert c1_data["error_code"] == "REGISTRATION_EXPIRED"
+
+    # 3. cancel 호출 시 정상 파기
+    cancel_res = client.post(f"/api/registration/{expired_reg_id}/cancel")
+    assert cancel_res.status_code == 200
+    assert cancel_res.get_json()["success"] is True
+

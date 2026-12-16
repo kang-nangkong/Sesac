@@ -114,7 +114,10 @@ def update_registration_agreements(reg_id):
         result = service.update_agreements(reg_id, data.get("agreements", []))
         return jsonify({"success": True, **result})
     except ValueError as error:
-        return jsonify({"success": False, "error_message": str(error)}), 400
+        err_msg = str(error)
+        if "만료" in err_msg or "유효시간" in err_msg or "유효하지 않" in err_msg:
+            return jsonify({"success": False, "error_code": "REGISTRATION_EXPIRED", "error_message": err_msg}), 400
+        return jsonify({"success": False, "error_message": err_msg}), 400
 
 # ---------------- Separate Identity Verification & Adult Check ----------------
 @app.route("/api/registration/<reg_id>/verify-identity", methods=["POST"])
@@ -125,7 +128,10 @@ def verify_identity(reg_id):
         res = service.verify_identity_and_check_adult(reg_id, data)
         return jsonify(res)
     except Exception as e:
-        return jsonify({"success": False, "error_message": str(e)}), 400
+        err_msg = str(e)
+        if "만료" in err_msg or "유효시간" in err_msg or "유효하지 않" in err_msg:
+            return jsonify({"success": False, "error_code": "REGISTRATION_EXPIRED", "error_message": err_msg}), 400
+        return jsonify({"success": False, "error_message": err_msg}), 400
 
 # ---------------- CANDiY 1st Auth Request ----------------
 @app.route("/api/registration/<reg_id>/candiy/first-request", methods=["POST"])
@@ -147,7 +153,10 @@ def candiy_first_request(reg_id):
     except CandiyError as e:
         return jsonify({"success": False, "error_code": e.code, "error_message": e.message, "retryable": e.retryable}), 400
     except Exception as e:
-        return jsonify({"success": False, "error_message": str(e)}), 400
+        err_msg = str(e)
+        if "만료" in err_msg or "유효시간" in err_msg or "유효하지 않" in err_msg:
+            return jsonify({"success": False, "error_code": "REGISTRATION_EXPIRED", "error_message": err_msg}), 400
+        return jsonify({"success": False, "error_message": err_msg}), 400
 
 # ---------------- CANDiY 2nd Auth & Result Fetch ----------------
 @app.route("/api/registration/<reg_id>/candiy/second-request", methods=["POST"])
@@ -167,7 +176,10 @@ def candiy_second_request(reg_id):
             session["user_id"] = res["user_id"]
         return jsonify(res)
     except Exception as e:
-        return jsonify({"success": False, "error_message": str(e)}), 400
+        err_msg = str(e)
+        if "만료" in err_msg or "유효시간" in err_msg or "유효하지 않" in err_msg:
+            return jsonify({"success": False, "error_code": "REGISTRATION_EXPIRED", "error_message": err_msg}), 400
+        return jsonify({"success": False, "error_message": err_msg}), 400
 
 # ---------------- Retry Failed Save ----------------
 @app.route("/api/registration/<reg_id>/retry-save", methods=["POST"])

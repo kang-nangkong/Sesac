@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>HARU 하루 - 맞춤 건강검진 케어</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=20261216_09">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261216_11">
   <!-- Preload Splash Visual Assets to prevent flicker / render delay -->
   <link rel="preload" as="image" href="/static/splash/splash01_card_bp.png">
   <link rel="preload" as="image" href="/static/splash/splash01_character_heart.png">
@@ -52,8 +52,6 @@
           </div>
           <h1 class="intro-title">다시 보지 않던 검진결과,<br>하루가 쉽게 알려드려요</h1>
         </div>
-
-        <div class="intro-spacer"></div>
 
         <div class="intro-bottom-cta">
           <button type="button" class="btn btn-kakao btn-intro" id="btnKakaoStart">
@@ -634,6 +632,13 @@
       <button type="button" class="btn btn-primary" id="btnPopupRestartAuth">인증 다시 요청하기</button>
     </div>
 
+    <!-- Popup Modal: Registration Expired (12시간 가입 진행 유효시간 만료) -->
+    <div class="popup-modal" id="popupRegistrationExpired">
+      <h3 class="popup-title">가입 유효시간이 지났어요</h3>
+      <p class="popup-desc">보안을 위해 가입 진행 정보는 12시간 동안만 보관돼요.<br>처음부터 다시 가입을 진행해 주세요.</p>
+      <button type="button" class="btn btn-primary" id="btnPopupRestartRegistration">확인</button>
+    </div>
+
     <!-- Terms Detail Screen / Modal (To-be Matching) -->
     <div class="terms-detail-overlay" id="modalTermsDetail">
       <!-- Top Navigation Bar -->
@@ -820,6 +825,6 @@
   {% endif %}
 </div>
 
-<script src="/static/js/app.js?v=20261215_06"></script>
+<script src="/static/js/app.js?v=20261216_12"></script>
 </body>
 </html>
