@@ -9,6 +9,7 @@ from backend.config import Config
 from backend.service import HaruService
 from backend.storage import Storage
 from backend.candiy_adapter import CandiyError
+from backend.models import RegistrationStatus
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.config["SECRET_KEY"] = Config.SECRET_KEY
@@ -82,11 +83,13 @@ def get_registration_status(reg_id):
 
     now = datetime.now(timezone.utc)
     expires_at = datetime.fromisoformat(pending["expires_at"])
-    is_expired = (now > expires_at)
+    is_completed = (pending.get("current_status") == RegistrationStatus.COMPLETED.value)
+    is_expired = (not is_completed and now > expires_at)
 
     return jsonify({
         "success": True,
         "registration_id": reg_id,
+        "user_id": pending.get("user_id"),
         "status": pending.get("current_status"),
         "expires_at": pending.get("expires_at"),
         "is_expired": is_expired,
@@ -251,6 +254,23 @@ def consent_ai_personalization(user_id):
 
     return jsonify({"success": True, "ai_personalization_agreed": user["ai_personalization_agreed"]})
 
+@app.route("/api/user/<user_id>/relink", methods=["POST"])
+def relink_user_checkup(user_id):
+    """기존 회원의 검진 결과 재연동/재조회 세션 발급"""
+    current_session_user_id = session.get("user_id")
+    if not current_session_user_id or current_session_user_id != user_id:
+        return jsonify({
+            "success": False,
+            "error_code": "UNAUTHORIZED",
+            "error_message": "로그인 세션이 유효하지 않거나 일치하지 않습니다."
+        }), 401
+
+    try:
+        res = service.start_checkup_relink(user_id)
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"success": False, "error_message": str(e)}), 400
+
 # ---------------- Development Mock Scenario Presets API ----------------
 @app.route("/api/dev/reset-user", methods=["POST"])
 def dev_reset_single_user():
@@ -324,66 +344,65 @@ def dev_setup_scenario():
         if scenario == "seed_existing_user":
             test_uid = "dev_user_kakao_001"
             existing = Storage.get_user_by_social("kakao", test_uid)
-            if not existing:
-                user_id = str(uuid.uuid4())
-                now_iso = datetime.now(timezone.utc).isoformat()
-                user_data = {
-                    "user_id": user_id,
-                    "social_provider": "kakao",
-                    "social_uid": test_uid,
-                    "name": "홍길동",
-                    "birthdate": "19980101",
-                    "phone_no": "01012345678",
-                    "status": "ACTIVE",
-                    "has_checkup_data": True,
-                    "is_mock": True,
-                    "created_at": now_iso,
-                    "updated_at": now_iso,
-                    "agreements": [
-                        {"type": "SERVICE_TERMS", "version": "2026.12.01", "is_valid": True},
-                        {"type": "AI_CHATBOT_PRIVACY", "version": "2026.12.01", "is_valid": True},
-                        {"type": "PRIVACY_POLICY", "version": "2026.12.01", "is_valid": True},
-                        {"type": "CHECKUP_COLLECTION", "version": "2026.12.01", "is_valid": True}
-                    ],
-                    "ai_personalization_agreed": False
-                }
-                Storage.save_user(user_data)
-                record_data = {
-                    "record_id": str(uuid.uuid4()),
-                    "user_id": user_id,
-                    "is_empty_result": False,
-                    "record": {
-                        "checkup_date": "2026-10-16",
-                        "organization_name": "OO의원",
-                        "checkup_type": "일반검진",
-                        "blood_pressure_raw": "134/86",
-                        "systolic": 134,
-                        "diastolic": 86,
-                        "fasting_blood_glucose": 112.0,
-                        "total_cholesterol": 180.0,
-                        "hdl_cholesterol": 55.0,
-                        "ldl_cholesterol": 110.0,
-                        "triglyceride": 130.0,
-                        "bmi": 23.1,
-                        "waist": 84.5,
-                        "hemoglobin": 13.1,
-                        "serum_creatinine": 0.8,
-                        "gfr": 98.0,
-                        "ast": 28.0,
-                        "alt": 38.0,
-                        "gamma_gtp": 41.0,
-                        "evaluations": {
-                            "overall": "정상B(경계)",
-                            "bp_eval": "주의",
-                            "glucose_eval": "경계",
-                            "lipid_eval": "정상"
-                        },
-                        "is_empty_result": False
+            user_id = existing["user_id"] if existing else str(uuid.uuid4())
+            now_iso = datetime.now(timezone.utc).isoformat()
+            user_data = {
+                "user_id": user_id,
+                "social_provider": "kakao",
+                "social_uid": test_uid,
+                "name": existing.get("name", "홍길동") if existing else "홍길동",
+                "birthdate": existing.get("birthdate", "19980101") if existing else "19980101",
+                "phone_no": existing.get("phone_no", "01012345678") if existing else "01012345678",
+                "status": "ACTIVE",
+                "has_checkup_data": True,
+                "is_mock": True,
+                "created_at": existing.get("created_at", now_iso) if existing else now_iso,
+                "updated_at": now_iso,
+                "agreements": [
+                    {"type": "SERVICE_TERMS", "version": "2026.12.01", "is_valid": True},
+                    {"type": "AI_CHATBOT_PRIVACY", "version": "2026.12.01", "is_valid": True},
+                    {"type": "PRIVACY_POLICY", "version": "2026.12.01", "is_valid": True},
+                    {"type": "CHECKUP_COLLECTION", "version": "2026.12.01", "is_valid": True}
+                ],
+                "ai_personalization_agreed": False
+            }
+            Storage.save_user(user_data)
+            record_data = {
+                "record_id": str(uuid.uuid4()),
+                "user_id": user_id,
+                "is_empty_result": False,
+                "record": {
+                    "checkup_date": "2026-10-16",
+                    "organization_name": "OO의원",
+                    "checkup_type": "일반검진",
+                    "blood_pressure_raw": "134/86",
+                    "systolic": 134,
+                    "diastolic": 86,
+                    "fasting_blood_glucose": 112.0,
+                    "total_cholesterol": 180.0,
+                    "hdl_cholesterol": 55.0,
+                    "ldl_cholesterol": 110.0,
+                    "triglyceride": 130.0,
+                    "bmi": 23.1,
+                    "waist": 84.5,
+                    "hemoglobin": 13.1,
+                    "serum_creatinine": 0.8,
+                    "gfr": 98.0,
+                    "ast": 28.0,
+                    "alt": 38.0,
+                    "gamma_gtp": 41.0,
+                    "evaluations": {
+                        "overall": "정상B(경계)",
+                        "bp_eval": "주의",
+                        "glucose_eval": "경계",
+                        "lipid_eval": "정상"
                     },
-                    "references": []
-                }
-                Storage.save_health_record(record_data)
-            return jsonify({"success": True, "social_uid": test_uid, "provider": "kakao"})
+                    "is_empty_result": False
+                },
+                "references": []
+            }
+            Storage.save_health_record(record_data)
+            return jsonify({"success": True, "social_uid": test_uid, "provider": "kakao", "user_id": user_id})
 
         elif scenario == "prepare_pending":
             step = data.get("step", "waiting_auth")

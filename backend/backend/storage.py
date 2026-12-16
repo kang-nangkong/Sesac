@@ -79,10 +79,10 @@ class Storage:
             reg = pendings.get(registration_id)
             if not reg:
                 return None
-            # Check 12-hour expiration
+            # Check 12-hour expiration (이미 완료된 회원의 pending 기록은 EXPIRED로 덮어쓰지 않음)
             now = datetime.now(timezone.utc)
             expires_at = datetime.fromisoformat(reg["expires_at"])
-            if now > expires_at:
+            if reg.get("current_status") != "COMPLETED" and now > expires_at:
                 reg["current_status"] = "EXPIRED"
                 cls._write_json(Config.PENDING_REGISTRATIONS_FILE, pendings)
                 return reg

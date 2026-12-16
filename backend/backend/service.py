@@ -30,11 +30,14 @@ class HaruService:
         existing_user = Storage.get_user_by_social(provider, social_uid)
         if existing_user:
             health_rec = Storage.get_health_record_by_user(existing_user["user_id"])
+            # health_rec가 없거나 is_empty_result가 명시적으로 True가 아니면 절대 True로 판정 금지 (미연동/실패는 0건이 아님)
+            is_empty = bool(health_rec.get("is_empty_result", False)) if health_rec else False
+            has_checkup = bool(existing_user.get("has_checkup_data", False))
             return {
                 "action": "LOGIN_EXISTING",
                 "user": existing_user,
-                "has_checkup_data": existing_user.get("has_checkup_data", False),
-                "is_empty_result": health_rec.get("is_empty_result", False) if health_rec else True,
+                "has_checkup_data": has_checkup,
+                "is_empty_result": is_empty,
                 "checkup_record": health_rec.get("record") if health_rec else None
             }
 
@@ -364,11 +367,12 @@ class HaruService:
     def _finalize_registration(self, pending: Dict[str, Any], is_empty: bool,
                                record: Optional[Dict[str, Any]], references: Any) -> Dict[str, Any]:
         """
-        검진 결과 저장 및 가입 완료(정상 회원 전환):
+        검진 결과 저장 및 가입 완료(정상 회원 전환/업데이트):
         - 신규 회원은 검진 조회 성공 & 결과 저장까지 성공해야 정상 회원이 됨
         - 0건도 '결과 없음' 저장 성공 후 가입 완료
+        - 기존 회원의 재연동(user_id 존재)인 경우 기존 회원 정보 및 검진 데이터 갱신
         """
-        user_id = generate_uuid()
+        user_id = pending.get("user_id") or generate_uuid()
         verified = pending.get("verified_identity", {})
 
         # 1. 검진 기록 저장
@@ -382,25 +386,40 @@ class HaruService:
         }
         Storage.save_health_record(health_record_data)
 
-        # 2. 정상 회원 생성
-        new_user = {
-            "user_id": user_id,
-            "social_provider": pending["social_provider"],
-            "social_uid": pending["social_uid"],
-            "name": verified.get("legal_name", "사용자"),
-            "birthdate": verified.get("birthdate"),
-            "phone_no": verified.get("phone_no"),
-            "status": "ACTIVE",
-            "has_checkup_data": not is_empty,
-            "created_at": current_iso(),
-            "updated_at": current_iso(),
-            "agreements": pending.get("agreements", []),
-            "ai_personalization_agreed": False  # 가입 시 미선택, 챗봇 첫 진입 시 별도 동의
-        }
-        Storage.save_user(new_user)
+        # 2. 정상 회원 생성 또는 갱신
+        existing_user = Storage.get_user_by_id(user_id)
+        if existing_user:
+            existing_user["has_checkup_data"] = not is_empty
+            existing_user["updated_at"] = current_iso()
+            if verified.get("legal_name"):
+                existing_user["name"] = verified.get("legal_name")
+            if verified.get("birthdate"):
+                existing_user["birthdate"] = verified.get("birthdate")
+            if verified.get("phone_no"):
+                existing_user["phone_no"] = verified.get("phone_no")
+            new_user = Storage.save_user(existing_user)
+        else:
+            new_user = {
+                "user_id": user_id,
+                "social_provider": pending["social_provider"],
+                "social_uid": pending["social_uid"],
+                "name": verified.get("legal_name", "사용자"),
+                "birthdate": verified.get("birthdate"),
+                "phone_no": verified.get("phone_no"),
+                "status": "ACTIVE",
+                "has_checkup_data": not is_empty,
+                "created_at": current_iso(),
+                "updated_at": current_iso(),
+                "agreements": pending.get("agreements", []),
+                "ai_personalization_agreed": False  # 가입 시 미선택, 챗봇 첫 진입 시 별도 동의
+            }
+            Storage.save_user(new_user)
 
-        # 3. 가입 진행 계정 상태 업데이트 및 정리
+        # 3. 가입 진행 계정 상태 업데이트 및 민감 임시 정보 정리
         pending["current_status"] = RegistrationStatus.COMPLETED.value
+        pending["verified_identity"] = None
+        pending["candiy_session"] = None
+        pending["temp_checkup_data"] = None
         Storage.save_pending(pending)
 
         return {
@@ -412,7 +431,44 @@ class HaruService:
             "status": RegistrationStatus.COMPLETED.value
         }
 
-    # ---------------- 6. Retry Failed Save ----------------
+    # ---------------- 7. Checkup Relink for Existing User ----------------
+    def start_checkup_relink(self, user_id: str) -> Dict[str, Any]:
+        """
+        기존 회원의 검진 결과 재연동 / 다시 불러오기 세션 발급:
+        - 기존 회원의 계정 및 기존 기록을 유지하면서 새로운 연동용 registration 세션 발급
+        - 12시간 유효시간의 신규 pending 세션을 생성하고 user_id를 연결
+        - 기존 본인확인 정보를 복사하거나 is_adult=True를 사전 설정하지 않음
+        """
+        user = Storage.get_user_by_id(user_id)
+        if not user:
+            raise ValueError("존재하지 않는 회원입니다.")
+
+        reg_id = generate_uuid()
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(seconds=Config.PENDING_REGISTRATION_LIFETIME_SECONDS)
+
+        new_pending = {
+            "registration_id": reg_id,
+            "user_id": user_id,
+            "social_provider": user.get("social_provider", "kakao"),
+            "social_uid": user.get("social_uid", "dev_user_kakao_001"),
+            "current_status": RegistrationStatus.PENDING_REGISTERED.value,
+            "created_at": now.isoformat(),
+            "expires_at": expires_at.isoformat(),
+            "agreements": user.get("agreements", []),
+            "verified_identity": None,
+            "is_adult": None,
+            "candiy_session": None,
+            "temp_checkup_data": None
+        }
+        Storage.save_pending(new_pending)
+        return {
+            "success": True,
+            "registration_id": reg_id,
+            "user_id": user_id,
+            "expires_at": expires_at.isoformat()
+        }
+
     def retry_save(self, registration_id: str) -> Dict[str, Any]:
         """저장 실패 상태에서의 재시도 (중복 저장 없이 안전하게 재수행)"""
         pending = Storage.get_pending_by_id(registration_id)

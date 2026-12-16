@@ -461,6 +461,13 @@ function showScreen(screenId) {
     updateCurrentScreenDisplay(screenId);
     if (appViewport) appViewport.scrollTop = 0;
   }
+  if (screenId === "screenIdentityInput" || screenId === "screenAuthWaiting" || screenId === "screenProgress") {
+    sessionStorage.setItem("haru_relink_screen", screenId);
+  } else if (screenId === "screenComplete" || screenId === "screenIntro" || screenId === "screenSplash01" || screenId === "screenSplash02" || screenId === "screenResume") {
+    sessionStorage.removeItem("haru_relink_screen");
+    sessionStorage.removeItem("haru_auth_expires_at");
+    sessionStorage.removeItem("haru_auth_provider");
+  }
   if (screenId === "screenAuthWaiting") {
     const providerName = STATE.loginTypeLevel === "6" ? "네이버" : "카카오톡";
     const titleProvider = document.getElementById("targetAuthProviderName");
@@ -501,11 +508,55 @@ function hideSheet() {
 
 function showToast(msg, duration = 3000) {
   const toast = document.getElementById("toastMsg");
-  toast.innerText = msg;
+  if (!toast) return;
+  toast.textContent = msg;
   toast.style.display = "block";
-  setTimeout(() => {
+  if (window._toastTimer) clearTimeout(window._toastTimer);
+  if (duration > 0) {
+    window._toastTimer = setTimeout(() => {
+      toast.style.display = "none";
+    }, duration);
+  }
+}
+
+function showRetryNotice(msg, onRetry) {
+  window._retryStatusCallback = onRetry;
+  showToast(msg, 8000);
+  const toast = document.getElementById("toastMsg");
+  if (!toast) return;
+
+  const retryBtn = document.createElement("button");
+  retryBtn.type = "button";
+  retryBtn.id = "btnRetryStatusCheck";
+  retryBtn.className = "toast-retry-btn";
+  retryBtn.textContent = "다시 시도";
+  retryBtn.style.marginLeft = "8px";
+  retryBtn.style.padding = "3px 10px";
+  retryBtn.style.backgroundColor = "#3182F6";
+  retryBtn.style.color = "#FFFFFF";
+  retryBtn.style.border = "none";
+  retryBtn.style.borderRadius = "6px";
+  retryBtn.style.fontSize = "12px";
+  retryBtn.style.fontWeight = "600";
+  retryBtn.style.cursor = "pointer";
+
+  retryBtn.onclick = (e) => {
+    e.stopPropagation();
     toast.style.display = "none";
-  }, duration);
+    if (window._retryStatusCallback) window._retryStatusCallback();
+  };
+
+  toast.appendChild(retryBtn);
+}
+window.retryRelinkStatus = () => checkExistingSession();
+
+function clearRelinkSessionState() {
+  localStorage.removeItem("haru_registration_id");
+  sessionStorage.removeItem("haru_checkup_retrieving");
+  sessionStorage.removeItem("haru_checkup_reg_id");
+  sessionStorage.removeItem("haru_relink_screen");
+  sessionStorage.removeItem("haru_auth_expires_at");
+  sessionStorage.removeItem("haru_auth_provider");
 }
 
 function showPopup(popupId) {
@@ -525,6 +576,27 @@ async function resetExpiredRegistrationState() {
       await fetch(`/api/registration/${expiredId}/cancel`, { method: "POST" });
     } catch (e) {}
   }
+
+  // localStorage의 user_id만으로 판단하지 않고 /api/auth/me 결과로 로그인 여부 판정
+  let isAuthenticatedMember = false;
+  try {
+    const meRes = await fetch("/api/auth/me", { credentials: "same-origin" });
+    const meData = await meRes.json();
+    if (meData.authenticated && meData.user) {
+      isAuthenticatedMember = true;
+      STATE.userId = meData.user.user_id;
+      localStorage.setItem("haru_user_id", meData.user.user_id);
+    }
+  } catch (e) {}
+
+  if (!isAuthenticatedMember) {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch (e) {}
+    STATE.userId = null;
+    localStorage.removeItem("haru_user_id");
+  }
+
   STATE.registrationId = null;
   STATE.candiySession = null;
   if (STATE.timerInterval) {
@@ -534,12 +606,29 @@ async function resetExpiredRegistrationState() {
   localStorage.removeItem("haru_registration_id");
   sessionStorage.removeItem("haru_checkup_retrieving");
   sessionStorage.removeItem("haru_checkup_reg_id");
-  logDev("🗑️ 만료된 가입 진행 계정 브라우저/서버 세션 완전 초기화 완료");
+  logDev("🗑️ 만료된 가입 진행 계정 브라우저/서버 세션 안전 정리 완료");
 }
 
-function handleRegistrationExpired() {
+async function handleRegistrationExpired() {
+  // localStorage의 user_id만으로 판단하지 않고 /api/auth/me 결과 사용
+  let isMember = false;
+  try {
+    const meRes = await fetch("/api/auth/me", { credentials: "same-origin" });
+    const meData = await meRes.json();
+    if (meData.authenticated && meData.user) {
+      isMember = true;
+      STATE.userId = meData.user.user_id;
+    }
+  } catch (e) {}
+
+  if (isMember) {
+    logDev("ℹ️ 정상 회원 세션 유지 중: 오래된 가입 진행 세션 정보만 정리");
+    await resetExpiredRegistrationState();
+    return;
+  }
+
   logDev("⚠️ 가입 진행 계정 12시간 만료 감지 → 만료 안내 팝업 노출");
-  resetExpiredRegistrationState();
+  await resetExpiredRegistrationState();
   showPopup("popupRegistrationExpired");
 }
 
@@ -579,72 +668,228 @@ function startAuthTimer(expiresAtIso) {
 }
 
 // ---------------- Session / Local Storage ----------------
-function checkExistingSession() {
-  // 1. 이미 정상 회원으로 가입 완료된 세션인지 확인
-  fetch("/api/auth/me", { credentials: "same-origin" })
-    .then(res => res.json())
-    .then(data => {
-      if (data.authenticated && data.user) {
-        STATE.userId = data.user.user_id;
-        localStorage.setItem("haru_user_id", data.user.user_id);
-        sessionStorage.removeItem("haru_checkup_retrieving");
-        const rec = data.health_record?.record;
-        const isEmpty = data.health_record?.is_empty_result || !rec;
-        if (isEmpty) {
-          showScreen("screenResultEmpty");
-        } else {
-          const host = window.location.hostname || "localhost";
-          window.location.href = window.HARU_SUMMARY_URL || `http://${host}:3000/summary`;
+async function checkExistingSession() {
+  try {
+    // 1. 서버 세션 인증 상태 확인 (/api/auth/me)
+    const meRes = await fetch("/api/auth/me", { credentials: "same-origin" });
+    const meData = await meRes.json();
+
+    if (meData.authenticated && meData.user) {
+      const authUser = meData.user;
+      STATE.userId = authUser.user_id;
+      localStorage.setItem("haru_user_id", authUser.user_id);
+
+      // 진행 중인 재연동 registration_id가 있는지 확인
+      const savedRegId = localStorage.getItem("haru_registration_id") || sessionStorage.getItem("haru_checkup_reg_id");
+      if (savedRegId) {
+        let isConfirmedCleared = false;
+        let isTemporaryError = false;
+
+        try {
+          const regRes = await fetch(`/api/registration/${savedRegId}/status`);
+          if (!regRes.ok && regRes.status >= 500) {
+            isTemporaryError = true;
+          } else if (regRes.status === 404) {
+            // 서버에 존재하지 않는 ID (확인된 무효 세션)
+            isConfirmedCleared = true;
+            clearRelinkSessionState();
+          } else {
+            const regData = await regRes.json();
+            if (regData.success) {
+              if (regData.user_id === authUser.user_id) {
+                if (!regData.is_expired && regData.status !== "EXPIRED" && regData.status !== "COMPLETED") {
+                  STATE.registrationId = savedRegId;
+                  logDev(`🔄 기존 회원(${authUser.name || authUser.user_id})의 진행 중인 재연동 세션(${savedRegId}) 감지 → 재연동 화면 우선 복원`);
+
+                  // A. 새로고침 전 조회 진행 중이었거나 서버에서 2차 조회가 진행 중인 경우: screenProgress 복원 및 폴링
+                  const isRetrieving = sessionStorage.getItem("haru_checkup_retrieving") === "true";
+                  if (isRetrieving || regData.status === "CANDIY_SECOND_REQUESTED" || regData.candiy_session?.is_processing_second) {
+                    logDev("🔄 재연동 조회 진행 중 복원: 중복 요청 방지 및 screenProgress 진행 화면 복원");
+                    updateS08Progress("done", "in-progress", "waiting");
+                    showScreen("screenProgress");
+                    pollCheckupStatus(savedRegId);
+                    return;
+                  }
+
+                  // B. 외부 인증 앱 복귀: 1차 인증 완료 후 대기 화면 및 타이머 복원
+                  if (regData.status === "WAITING_EXTERNAL_AUTH" && regData.candiy_session?.expires_at) {
+                    const exp = new Date(regData.candiy_session.expires_at).getTime();
+                    sessionStorage.setItem("haru_auth_expires_at", regData.candiy_session.expires_at);
+                    sessionStorage.setItem("haru_auth_provider", regData.candiy_session.loginTypeLevel || STATE.loginTypeLevel || "1");
+                    if (Date.now() < exp) {
+                      startAuthTimer(regData.candiy_session.expires_at);
+                      showScreen("screenAuthWaiting");
+                      const authWaitingEl = document.getElementById("screenAuthWaiting");
+                      if (authWaitingEl) authWaitingEl.classList.add("is-s05");
+                      const providerName = (regData.candiy_session.loginTypeLevel === "1" || STATE.loginTypeLevel === "1") ? "카카오톡" : "네이버";
+                      const targetAppEl = document.getElementById("targetAuthProviderName");
+                      if (targetAppEl) targetAppEl.innerText = providerName;
+                      const guideAppEl = document.getElementById("guideTargetApp");
+                      if (guideAppEl) guideAppEl.innerText = providerName;
+                      logDev("🔄 외부 인증 앱 복귀 감지: 재연동 인증 대기 화면 및 타이머 복원");
+                      return;
+                    } else {
+                      // 4분 30초 유효시간 만료
+                      showScreen("screenAuthWaiting");
+                      showPopup("popupExpired");
+                      logDev("⚠️ 재연동 간편인증 4분 30초 유효시간 만료 복원");
+                      return;
+                    }
+                  }
+
+                  // C. 본인인증 정보 입력 단계
+                  showScreen("screenIdentityInput");
+                  logDev("🔄 재연동 본인인증 정보 입력 화면 복원");
+                  return;
+                } else if (regData.is_expired || regData.status === "EXPIRED") {
+                  // 서버가 12시간 만료 확인한 경우에만 해당 ID 정리
+                  isConfirmedCleared = true;
+                  logDev("⚠️ 재연동 세션 12시간 만료 확인 → 임시 세션 정리 및 재시도 화면 준비");
+                  clearRelinkSessionState();
+                  STATE.registrationId = null;
+                  STATE.candiySession = null;
+                  if (STATE.timerInterval) {
+                    clearInterval(STATE.timerInterval);
+                    STATE.timerInterval = null;
+                  }
+                  showToast("재연동 유효시간이 만료되었습니다. 다시 시도해 주세요.");
+                  await relinkCheckupForCurrentUser();
+                  return;
+                } else if (regData.status === "COMPLETED") {
+                  // 서버가 완료 확인한 경우에만 해당 ID 정리
+                  isConfirmedCleared = true;
+                  clearRelinkSessionState();
+                }
+              } else {
+                // 서버가 다른 회원 소유 확인한 경우에만 해당 ID 정리
+                isConfirmedCleared = true;
+                logDev(`⚠️ 세션 소유자 불일치(요청 회원: ${authUser.user_id}, 세션 회원: ${regData.user_id}) -> 정리`);
+                clearRelinkSessionState();
+              }
+            } else {
+              if (regData.error_code === "NOT_FOUND") {
+                isConfirmedCleared = true;
+                clearRelinkSessionState();
+              } else {
+                isTemporaryError = true;
+              }
+            }
+          }
+        } catch (e) {
+          logDev("재연동 상태 확인 실패 (네트워크/통신 오류): " + e.message);
+          isTemporaryError = true;
         }
-        logDev(`✨ 기존 로그인 세션 복원 (${data.user.name || '회원'})`);
+
+        if (isTemporaryError) {
+          // 네트워크 오류나 일시적 서버 오류로 실패 시:
+          // registration_id 삭제 및 이전 0건 화면 이동 금지! 진행 상태 보존 및 재시도 안내 표시
+          STATE.registrationId = savedRegId;
+          logDev(`⚠️ 재연동 상태 확인 일시 오류 (5xx/네트워크): registration_id(${savedRegId}) 보존 및 재시도 안내 표시`);
+
+          const lastScreen = sessionStorage.getItem("haru_relink_screen") || "screenIdentityInput";
+          if (lastScreen === "screenAuthWaiting") {
+            const expAt = sessionStorage.getItem("haru_auth_expires_at");
+            const provider = sessionStorage.getItem("haru_auth_provider") || "1";
+            const providerName = provider === "1" ? "카카오톡" : "네이버";
+            const titleEl = document.getElementById("targetAuthProviderName");
+            if (titleEl) titleEl.innerText = providerName;
+            const guideEl = document.getElementById("guideTargetApp");
+            if (guideEl) guideEl.innerText = providerName;
+
+            if (expAt && new Date(expAt).getTime() > Date.now()) {
+              startAuthTimer(expAt);
+            }
+            showScreen("screenAuthWaiting");
+            const authWaitingEl = document.getElementById("screenAuthWaiting");
+            if (authWaitingEl) authWaitingEl.classList.add("is-s05");
+          } else if (lastScreen === "screenProgress") {
+            updateS08Progress("done", "in-progress", "waiting");
+            showScreen("screenProgress");
+          } else {
+            showScreen("screenIdentityInput");
+          }
+
+          showRetryNotice("상태 확인 중 일시적인 네트워크 오류가 발생했습니다.", () => checkExistingSession());
+          return;
+        }
+
+        if (!isConfirmedCleared) {
+          // 서버가 만료·완료·다른 회원 소유를 확인하지 않은 경우 임의로 ID를 정리하거나 화면 전환하지 않음
+          return;
+        }
+      }
+
+      clearRelinkSessionState();
+
+      // 진행 중인 재연동이 없는 경우: 기존 검진 결과 화면 복원
+      // 1. 검진 기록이 정상적으로 존재하는 회원 -> 대시보드 직행
+      if (authUser.has_checkup_data && meData.health_record?.record) {
+        const host = window.location.hostname || "localhost";
+        window.location.href = window.HARU_SUMMARY_URL || `http://${host}:3000/summary`;
+        logDev(`✨ 기존 로그인 세션 복원 (검진 결과 있음, ${authUser.name || '회원'})`);
         return;
       }
 
-      // 2. 가입 진행 중 또는 검진 조회 중인 세션이 있는지 확인 (새로고침 / 재진입 대응)
-      const savedRegId = localStorage.getItem("haru_registration_id") || sessionStorage.getItem("haru_checkup_reg_id");
-      const isRetrieving = sessionStorage.getItem("haru_checkup_retrieving") === "true";
-
-      if (savedRegId) {
-        fetch(`/api/registration/${savedRegId}/status`)
-          .then(res => res.json())
-          .then(data => {
-            if (data.success && !data.is_expired && data.status !== "EXPIRED") {
-              STATE.registrationId = savedRegId;
-
-              // 새로고침 전 조회 진행 중이었거나 서버에서 2차 조회가 진행 중인 경우: 중복 요청 없이 screenProgress 화면 복원 및 폴링
-              if (isRetrieving || data.status === "CANDIY_SECOND_REQUESTED" || data.candiy_session?.is_processing_second) {
-                logDev("🔄 검진결과 조회 진행 중 감지: 중복 요청 방지 및 screenProgress 진행 화면 복원");
-                updateS08Progress("done", "in-progress", "waiting");
-                showScreen("screenProgress");
-                pollCheckupStatus(savedRegId);
-                return;
-              }
-
-              if (data.status === "WAITING_EXTERNAL_AUTH" && data.candiy_session?.expires_at) {
-                const exp = new Date(data.candiy_session.expires_at).getTime();
-                if (Date.now() < exp) {
-                  startAuthTimer(data.candiy_session.expires_at);
-                  showScreen("screenAuthWaiting");
-                  logDev("🔄 외부 앱 이동 후 복귀 감지: 대기 화면 및 타이머 자동 복원");
-                  return;
-                }
-              }
-
-              // 가입 진행 계정 복원 -> S-00-08 가입 이어하기 화면 표시
-              logDev("🔄 가입 진행 중 계정 감지: S-00-08 가입 이어하기 화면 표시");
-              renderResumeScreen(data);
-              showScreen("screenResume");
-            } else {
-              logDev(`⚠️ 저장된 가입 진행 계정(${savedRegId}) 만료/무효 확인 → 초기화 및 안내`);
-              handleRegistrationExpired();
-            }
-          })
-          .catch(() => {
-            handleRegistrationExpired();
-          });
+      // 2. CANDiY 조회가 정상 완료되었고 실제 응답 결과가 0건인 경우만 screenResultEmpty 표시
+      if (meData.health_record && meData.health_record.is_empty_result === true) {
+        showScreen("screenResultEmpty");
+        logDev(`✨ 기존 로그인 세션 복원 (검진 결과 0건 확인 회원, ${authUser.name || '회원'})`);
+        return;
       }
-    })
-    .catch(() => {});
+
+      // 3. 미연동 또는 검진 데이터 누락 회원 -> 연동 세션 준비
+      logDev(`⚠️ 가입 완료 회원이나 검진 데이터 미연동 상태 (${authUser.user_id}) -> 연동 세션 준비`);
+      await relinkCheckupForCurrentUser();
+      return;
+    }
+
+    // 2. 비로그인 상태인 경우: 가입 진행 중 세션 확인
+    const savedRegId = localStorage.getItem("haru_registration_id") || sessionStorage.getItem("haru_checkup_reg_id");
+    const isRetrieving = sessionStorage.getItem("haru_checkup_retrieving") === "true";
+
+    if (savedRegId) {
+      const statusRes = await fetch(`/api/registration/${savedRegId}/status`);
+      const data = await statusRes.json();
+
+      if (data.success && !data.is_expired && data.status !== "EXPIRED") {
+        if (data.status === "COMPLETED") {
+          localStorage.removeItem("haru_registration_id");
+          showScreen("screenIntro");
+          return;
+        }
+        STATE.registrationId = savedRegId;
+
+        // 새로고침 전 조회 진행 중이었거나 서버에서 2차 조회가 진행 중인 경우: 중복 요청 없이 screenProgress 화면 복원 및 폴링
+        if (isRetrieving || data.status === "CANDIY_SECOND_REQUESTED" || data.candiy_session?.is_processing_second) {
+          logDev("🔄 검진결과 조회 진행 중 감지: 중복 요청 방지 및 screenProgress 진행 화면 복원");
+          updateS08Progress("done", "in-progress", "waiting");
+          showScreen("screenProgress");
+          pollCheckupStatus(savedRegId);
+          return;
+        }
+
+        if (data.status === "WAITING_EXTERNAL_AUTH" && data.candiy_session?.expires_at) {
+          const exp = new Date(data.candiy_session.expires_at).getTime();
+          if (Date.now() < exp) {
+            startAuthTimer(data.candiy_session.expires_at);
+            showScreen("screenAuthWaiting");
+            logDev("🔄 외부 앱 이동 후 복귀 감지: 대기 화면 및 타이머 자동 복원");
+            return;
+          }
+        }
+
+        // 가입 진행 계정 복원 -> S-00-08 가입 이어하기 화면 표시
+        logDev("🔄 가입 진행 중 계정 감지: S-00-08 가입 이어하기 화면 표시");
+        renderResumeScreen(data);
+        showScreen("screenResume");
+      } else {
+        logDev(`⚠️ 저장된 가입 진행 계정(${savedRegId}) 만료/무효 확인 → 초기화 및 안내`);
+        await handleRegistrationExpired();
+      }
+    }
+  } catch (err) {
+    logDev("세션 확인 중 오류: " + err.message);
+  }
 }
 
 function preloadSplashAssets() {
@@ -1119,6 +1364,11 @@ function initEventListeners() {
   const btnBackFromIdentity = document.getElementById("btnBackFromIdentity");
   if (btnBackFromIdentity) {
     btnBackFromIdentity.addEventListener("click", () => {
+      if (STATE.userId) {
+        const host = window.location.hostname || "localhost";
+        window.location.href = window.HARU_SUMMARY_URL || `http://${host}:3000/summary`;
+        return;
+      }
       showScreen("screenSplash02");
     });
   }
@@ -1240,8 +1490,9 @@ function initEventListeners() {
     showToast("일반 건강 상담 챗봇 루루가 준비 중입니다. 검진결과가 없어도 일반 건강 질문을 하실 수 있습니다.");
   });
 
-  document.getElementById("btnRetryEmptyFetch").addEventListener("click", () => {
-    showScreen("screenIdentityInput");
+  document.getElementById("btnRetryEmptyFetch").addEventListener("click", async () => {
+    logDev("🔄 [검진 결과 다시 불러오기] 클릭 -> 재연동 세션 준비 및 본인인증 화면 진입");
+    await relinkCheckupForCurrentUser();
   });
 
   // 12. 우측 테스트 케이스 목록 클릭 핸들러 바인딩
@@ -1268,6 +1519,39 @@ function initEventListeners() {
       triggerDevTestCase(testCase, subCase);
     });
   });
+}
+
+async function relinkCheckupForCurrentUser() {
+  let userId = null;
+  try {
+    const meRes = await fetch("/api/auth/me", { credentials: "same-origin" });
+    const meData = await meRes.json();
+    if (meData.authenticated && meData.user) {
+      userId = meData.user.user_id;
+      STATE.userId = userId;
+      localStorage.setItem("haru_user_id", userId);
+    }
+  } catch (e) {}
+
+  if (userId) {
+    try {
+      const res = await fetch(`/api/user/${userId}/relink`, { method: "POST" });
+      const data = await res.json();
+      if (data.success && data.registration_id) {
+        STATE.registrationId = data.registration_id;
+        localStorage.setItem("haru_registration_id", data.registration_id);
+        logDev(`🔑 재연동 세션 발급 완료 (${data.registration_id}) -> 본인인증 입력 화면 이동`);
+        showScreen("screenIdentityInput");
+        return;
+      }
+    } catch (e) {
+      logDev("재연동 세션 발급 실패: " + e.message);
+    }
+  }
+
+  // userId가 없거나 재연동 세션 발급 실패 시 안내 후 인트로로 이동하여 신규 가입/로그인 유도
+  showToast("세션이 만료되었거나 로그인 정보가 없습니다. 다시 로그인해 주세요.");
+  showScreen("screenIntro");
 }
 
 let currentTermsContext = {
@@ -1741,13 +2025,19 @@ async function handleProceedSignupTerms() {
     }
 
     if (data.action === "LOGIN_EXISTING") {
-      logDev(`✅ 기존 정상 회원 확인 (${data.user.user_id}) → 대시보드 직행`);
+      logDev(`✅ 기존 정상 회원 확인 (${data.user.user_id})`);
       STATE.userId = data.user.user_id;
-      if (data.is_empty_result) {
-        showScreen("screenResultEmpty");
-      } else {
+      localStorage.setItem("haru_user_id", data.user.user_id);
+
+      if (data.has_checkup_data && data.checkup_record) {
         const host = window.location.hostname || "localhost";
         window.location.href = window.HARU_SUMMARY_URL || `http://${host}:3000/summary`;
+      } else if (data.is_empty_result === true) {
+        showScreen("screenResultEmpty");
+      } else {
+        // 미연동 회원
+        showToast("검진 결과 연동이 필요합니다. 본인인증을 진행해 주세요.");
+        relinkCheckupForCurrentUser();
       }
     } else if (data.action === "RESUME_PENDING") {
       logDev(`🔄 유효한 12시간 가입 진행 계정 감지 (${data.registration_id}) → S-00-08 가입 이어하기 화면으로 이동`);
@@ -1991,6 +2281,8 @@ async function handleFirstAuthSubmit(e) {
     const waitingEl = document.getElementById("screenAuthWaiting");
     if (waitingEl) waitingEl.classList.remove("is-s05");
 
+    sessionStorage.setItem("haru_auth_expires_at", firstData.expires_at);
+    sessionStorage.setItem("haru_auth_provider", STATE.loginTypeLevel || "1");
     startAuthTimer(firstData.expires_at);
     showScreen("screenAuthWaiting");
     logDev(`📱 1차 요청 발급 완료 (4분 30초 유효시간 시작: ~${new Date(firstData.expires_at).toLocaleTimeString()})`);
@@ -2117,17 +2409,23 @@ async function handleCheckupSuccess(data) {
 
   const user = data.user;
   const rec = data.checkup_record;
-  const isEmpty = data.is_empty_result || !rec;
 
   // 조회가 끝났으므로 '검진 결과 조회'를 완료로 변경
   // 분석이 시작되므로 '결과 분석'을 진행 중으로 변경
   updateS08Progress("done", "done", "in-progress");
 
-  if (isEmpty) {
-    // 0건일 때: 분석을 완료로 표시하지 않고 기존 결과 없음 안내 화면으로 이동
+  // CANDiY 조회가 성공하고 실제 결과가 0건인 경우에만 0건 결과 화면 표시
+  if (data.is_empty_result === true) {
     logDev(`🔍 조회 성공 · 검진결과 0건 (선택한 조회 기간에 결과 없음) → 0건 결과 안내 화면`);
     await delay(700);
     showScreen("screenResultEmpty");
+    return;
+  }
+
+  // 결과 객체 누락 시 0건으로 왜곡하지 않고 조회 실패 화면 표시
+  if (!rec) {
+    logDev(`⚠️ 검진결과 데이터 객체 누락 → 결과 없음(0건)이 아닌 조회 실패 화면으로 이동`);
+    showScreen("screenFetchError");
     return;
   }
 
@@ -2229,10 +2527,12 @@ async function handleRetrySave() {
       return;
     }
     STATE.userId = data.user_id;
-    if (data.is_empty_result) {
+    if (data.is_empty_result === true) {
       showScreen("screenResultEmpty");
-    } else {
+    } else if (data.checkup_record) {
       showScreen("screenComplete");
+    } else {
+      showScreen("screenFetchError");
     }
     logDev("✅ 저장 재시도 성공 및 정상 회원 전환 완료");
   } catch (err) {
@@ -2272,6 +2572,7 @@ async function triggerDevTestCase(testCase, subCase = null) {
       STATE.registrationId = null;
       STATE.userId = null;
       STATE.mockScenario = null;
+      STATE.socialUid = "dev_user_kakao_" + Date.now().toString().slice(-4);
       showToast("처음 화면(인트로)으로 이동했습니다.");
       showScreen("screenIntro");
       return;
@@ -2306,11 +2607,13 @@ async function triggerDevTestCase(testCase, subCase = null) {
         localStorage.setItem("haru_user_id", STATE.userId);
         localStorage.removeItem("haru_registration_id");
         showToast("기존 회원으로 정상 로그인되었습니다.");
-        if (loginData.is_empty_result) {
+        if (loginData.is_empty_result === true) {
           showScreen("screenResultEmpty");
-        } else {
+        } else if (loginData.has_checkup_data && loginData.checkup_record) {
           const host = window.location.hostname || "localhost";
           window.location.href = window.HARU_SUMMARY_URL || `http://${host}:3000/summary`;
+        } else {
+          relinkCheckupForCurrentUser();
         }
       } else {
         alert("기존 회원 로그인 실패");
