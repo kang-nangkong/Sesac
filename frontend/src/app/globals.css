@@ -24,3 +24,24 @@ input:focus-visible {
   outline: 2px solid #156D56;
   outline-offset: 2px;
 }
+
+/* S-02-03 건강요약카드 전용 폰트 설정 (Pretendard, line-height 1.5, letter-spacing -0.018em) */
+#summary_card_view,
+#summary_card_view :is(h1, h2, h3, h4, h5, h6, p, span, div, button, a, li, dt, dd):not(svg):not(path),
+#top_navigation_bar,
+#top_navigation_bar :is(h1, h2, h3, h4, h5, h6, p, span, div, button, a):not(svg):not(path),
+#summary_menu_drawer,
+#summary_menu_drawer :is(h1, h2, h3, h4, h5, h6, p, span, div, button, a):not(svg):not(path) {
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif !important;
+  line-height: 1.5 !important;
+  letter-spacing: -0.018em !important;
+}
+
+/* 건강요약카드 화면 전용: 하단 베젤 및 홈 인디케이터 배경 동적 연동 및 틈새 제거 */
+body:has(#summary_card_view) #mockup-scroll-container + div {
+  background-color: var(--summary-bottom-bg, #FFFFFF) !important;
+  margin-top: -1px !important;
+  position: relative !important;
+  z-index: 40 !important;
+  transition: background-color 150ms ease-out;
+}
