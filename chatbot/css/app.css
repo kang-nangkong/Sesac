@@ -30,10 +30,16 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  --status-h: 44px;
+  --home-h: 20px;
 }
 
-/* Status Bar & Home Indicator */
+/* Status Bar & Home Indicator: 화면 위에 겹쳐 띄우되 터치는 통과시킨다 */
 .mockup-status-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
   width: 100%;
   height: 44px;
   padding: 12px 24px 0;
@@ -54,6 +60,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   gap: 6px;
 }
 .mockup-home-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
   width: 100%;
   height: 20px;
   display: flex;
@@ -137,7 +147,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .scroll-area > * { flex-shrink: 0; }
 .scroll-area { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
 
-.topbar { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 12px) 16px 8px; z-index: 3; }
+.topbar { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + var(--status-h) + 4px) 16px 8px; z-index: 3; }
 .topbar-title { margin: 0; text-align: center; font-size: 17px; font-weight: 700; color: var(--ink); }
 .icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .7); box-shadow: var(--shadow-btn); color: var(--ink); }
 .icon-btn svg { width: 22px; height: 22px; }
@@ -197,7 +207,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .dots button { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width .2s; }
 .dots button.on { width: 18px; background: var(--green-deep); }
 .notes { margin: 40px 20px 0; padding-left: 16px; font-size: 12px; color: var(--ink-faint); }
-.bottom-cta { flex: none; padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px); background: linear-gradient(to top, var(--bg) 70%, rgba(242, 244, 246, 0)); }
+.bottom-cta { flex: none; padding: 12px 20px calc(env(safe-area-inset-bottom) + var(--home-h) + 12px); background: linear-gradient(to top, var(--bg) 70%, rgba(242, 244, 246, 0)); }
 
 .btn-primary { width: 100%; height: 56px; border-radius: var(--r-card); background: linear-gradient(90deg, var(--grad-start), var(--grad-end)); color: #fff; font-size: 17px; font-weight: 700; }
 .btn-primary:disabled { background: var(--disabled); cursor: default; }
@@ -264,7 +274,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .btn-outline { margin-top: 12px; padding: 5px 10px; min-height: 30px; border: 1px solid var(--green-deep); border-radius: var(--r); font-size: 12px; font-weight: 700; color: var(--green-deep); background: #fff; }
 
 /* ── 입력창 ── */
-.composer { flex: none; padding: 10px 16px calc(env(safe-area-inset-bottom) + 12px); background: var(--bg); }
+.composer { flex: none; padding: 10px 16px calc(env(safe-area-inset-bottom) + var(--home-h) + 8px); background: var(--bg); }
 .chat.is-empty .composer { background: transparent; }
 .input-pill { display: flex; align-items: flex-end; gap: 8px; min-height: 48px; padding: 8px 9px 8px 20px; background: #fff; border: .5px solid var(--line); border-radius: var(--r); }
 .input-pill textarea { flex: 1; border: 0; outline: 0; resize: none; background: none; font-size: 16px; padding: 4px 0; max-height: 120px; }
@@ -322,7 +332,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .terms-table thead th:first-child, .terms-table tbody th { width: 30%; }
 .terms-table tbody th { font-weight: 600; color: #111; text-align: center; word-break: keep-all; }
 .terms-table td { color: #333; word-break: keep-all; overflow-wrap: anywhere; }
-.terms-foot { padding: 12px 16px calc(env(safe-area-inset-bottom) + 16px); background: #fff; }
+.terms-foot { padding: 12px 16px calc(env(safe-area-inset-bottom) + var(--home-h) + 12px); background: #fff; }
 .btn-terms { width: 100%; height: 50px; border-radius: var(--r); background: #1E5C47; color: #fff; font-size: 16px; font-weight: 700; }
 .terms-bar span.icon-btn { visibility: hidden; }
 
