@@ -120,28 +120,28 @@ export default function DevSummaryCardPage() {
 
   // Standard S-03 detail examination items (matching S-02-03.svg)
   const mockDetailItems: DetailItem[] = [
-    { category: '신체 계측', name: '체질량지수(BMI)', value: '23.1', unit: 'kg/m²', evaluation: '정상' },
-    { category: '신체 계측', name: '허리둘레', value: '86', unit: 'cm', evaluation: '정상' },
-    { category: '혈액 검사', name: '혈색소', value: '13.1', unit: 'g/dL', evaluation: '정상' },
-    { category: '간기능 검사', name: 'AST', value: '28', unit: 'U/L', evaluation: '정상' },
-    { category: '간기능 검사', name: 'ALT', value: '38', unit: 'U/L', evaluation: '정상' },
-    { category: '간기능 검사', name: '감마지티피(γ-GTP)', value: '41', unit: 'U/L', evaluation: '정상' },
-    { category: '신장기능 검사', name: '혈청크레아티닌', value: '0.8', unit: 'mg/dL', evaluation: '정상' },
-    { category: '신장기능 검사', name: '신사구체여과율(eGFR)', value: '98', unit: 'mL/min', evaluation: '정상' },
-    { category: '요검사', name: '요단백', value: '음성', unit: '', evaluation: '정상' },
+    { category: '신체 계측', name: '체질량지수(BMI)', value: '23.1', unit: 'kg/m²', evaluation: '정상', isNormal: true },
+    { category: '신체 계측', name: '허리둘레', value: '86', unit: 'cm', evaluation: '정상', isNormal: true },
+    { category: '혈액 검사', name: '혈색소', value: '13.1', unit: 'g/dL', evaluation: '정상', isNormal: true },
+    { category: '간기능 검사', name: 'AST', value: '28', unit: 'U/L', evaluation: '정상', isNormal: true },
+    { category: '간기능 검사', name: 'ALT', value: '24', unit: 'U/L', evaluation: '정상', isNormal: true },
+    { category: '간기능 검사', name: '감마지티피(γ-GTP)', value: '31', unit: 'U/L', evaluation: '정상', isNormal: true },
+    { category: '신장기능 검사', name: '혈청크레아티닌', value: '0.8', unit: 'mg/dL', evaluation: '정상', isNormal: true },
+    { category: '신장기능 검사', name: '신사구체여과율(eGFR)', value: '98', unit: 'mL/min', evaluation: '정상', isNormal: true },
+    { category: '요검사', name: '요단백', value: '음성', unit: '', evaluation: '정상', isNormal: true },
   ];
 
   // 2-1: 세부 검진 항목 중 비정상 1개 이상 (heart_result_needs_review.svg)
   const mockNeedsReviewDetailItems: DetailItem[] = [
-    { category: '신체 계측', name: '체질량지수(BMI)', value: '23.1', unit: 'kg/m²', evaluation: '정상' },
-    { category: '신체 계측', name: '허리둘레', value: '86', unit: 'cm', evaluation: '정상' },
-    { category: '혈액 검사', name: '혈색소', value: '13.1', unit: 'g/dL', evaluation: '정상' },
-    { category: '간기능 검사', name: 'AST', value: '52', unit: 'U/L', evaluation: '비정상' },
-    { category: '간기능 검사', name: 'ALT', value: '38', unit: 'U/L', evaluation: '정상' },
-    { category: '간기능 검사', name: '감마지티피(γ-GTP)', value: '41', unit: 'U/L', evaluation: '정상' },
-    { category: '신장기능 검사', name: '혈청크레아티닌', value: '0.8', unit: 'mg/dL', evaluation: '정상' },
-    { category: '신장기능 검사', name: '신사구체여과율(eGFR)', value: '98', unit: 'mL/min', evaluation: '정상' },
-    { category: '요단백', name: '요단백', value: '음성', unit: '', evaluation: '정상' },
+    { category: '신체 계측', name: '체질량지수(BMI)', value: '23.1', unit: 'kg/m²', evaluation: '정상', isNormal: true },
+    { category: '신체 계측', name: '허리둘레', value: '86', unit: 'cm', evaluation: '정상', isNormal: true },
+    { category: '혈액 검사', name: '혈색소', value: '13.1', unit: 'g/dL', evaluation: '정상', isNormal: true },
+    { category: '간기능 검사', name: 'AST', value: '52', unit: 'U/L', evaluation: '비정상', isNormal: false },
+    { category: '간기능 검사', name: 'ALT', value: '24', unit: 'U/L', evaluation: '정상', isNormal: true },
+    { category: '간기능 검사', name: '감마지티피(γ-GTP)', value: '31', unit: 'U/L', evaluation: '정상', isNormal: true },
+    { category: '신장기능 검사', name: '혈청크레아티닌', value: '0.8', unit: 'mg/dL', evaluation: '정상', isNormal: true },
+    { category: '신장기능 검사', name: '신사구체여과율(eGFR)', value: '98', unit: 'mL/min', evaluation: '정상', isNormal: true },
+    { category: '요검사', name: '요단백', value: '음성', unit: '', evaluation: '정상', isNormal: true },
   ];
 
   // Pick data based on active scenario
