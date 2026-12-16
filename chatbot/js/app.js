@@ -123,10 +123,11 @@
     consentBox.focus({ preventScroll: true });
   }
   function closeSheet() { sheet.hidden = true; }
+  // 첫 진입: [선택] 동의 없이는 시작할 수 없으니 미동의 시 버튼 비활성화, 문구는 항상 '동의하고 시작하기'
   function syncConsentBtn() {
-    consentGo.disabled = false;
-    consentGo.textContent = sheetMode === 'settings'
-      ? '저장하기' : (consentBox.checked ? '동의하고 시작하기' : '일반 건강정보로 시작하기');
+    if (sheetMode === 'settings') { consentGo.disabled = false; consentGo.textContent = '저장하기'; return; }
+    consentGo.disabled = !consentBox.checked;
+    consentGo.textContent = '동의하고 시작하기';
   }
   consentBox.addEventListener('change', syncConsentBtn);
 
@@ -234,6 +235,7 @@
       $('#screen-terms').hidden = true; $('.chev').focus({ preventScroll: true });
     },
     async 'consent-agree'() {
+      if (sheetMode !== 'settings' && !consentBox.checked) return;
       if (cfg.integratedMode) {
         try {
           const res = await fetch(`/api/user/${encodeURIComponent(cfg.user.userId)}/ai-consent`, {
