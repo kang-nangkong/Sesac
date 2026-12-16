@@ -97,7 +97,8 @@ export default function SummaryPage() {
         undefined,
         healthRecord.previous_record
       );
-      const mappedDetails = convertFlaskRecordToDetailItems(healthRecord.record);
+      const userGender = authData.user?.gender || authData.user?.sex;
+      const mappedDetails = convertFlaskRecordToDetailItems(healthRecord.record, userGender);
 
       setSummaryData(mappedSummary);
       setDetailItems(mappedDetails);

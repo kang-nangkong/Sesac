@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ChevronDown,
@@ -27,7 +27,7 @@ export interface DetailItem {
   name: string;
   value: string;
   unit: string;
-  evaluation: string;
+  evaluation?: string;
   category?: string;
   isNormal?: boolean;
 }
@@ -69,6 +69,7 @@ export interface IndicatorCardOverride {
   detailTitle?: string;
   detailDescription?: string;
   chatbotButtonText?: string;
+  ruleId?: string;
   hospitalTitle?: string;
   hospitalDescription?: string;
 }
@@ -172,6 +173,43 @@ export function SummaryCardView({
       setPortalTarget(scrollContainer.parentElement);
     }
 
+    const updateBottomBg = () => {
+      const scrollEl = document.getElementById('mockup-scroll-container');
+      const targetY = scrollEl
+        ? scrollEl.getBoundingClientRect().bottom - 2
+        : typeof window !== 'undefined' ? window.innerHeight - 2 : 800;
+
+      // 화면 하단 접촉 섹션별 배경색 매핑 (아래쪽 섹션부터 우선 판별)
+      const sections = [
+        { id: 'summary_footer', bg: '#F2F4F6' },
+        { id: 'summary_disclaimer', bg: '#F2F4F6' },
+        { id: 'health_checkup_details', bg: '#FFFFFF' },
+        { id: 'key_health_metrics', bg: '#F2F4F6' },
+        { id: 'health_summary_card', bg: '#EAF5EF' },
+      ];
+
+      let matchedBg = '#F2F4F6';
+      for (const section of sections) {
+        const el = document.getElementById(section.id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= targetY && rect.bottom >= targetY - 1) {
+            matchedBg = section.bg;
+            break;
+          }
+        }
+      }
+
+      if (scrollEl) {
+        const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5;
+        if (atBottom) {
+          matchedBg = '#F2F4F6';
+        }
+      }
+
+      document.body.style.setProperty('--summary-bottom-bg', matchedBg);
+    };
+
     const handleScroll = () => {
       const scrollEl = document.getElementById('mockup-scroll-container');
       if (scrollEl && scrollEl.scrollTop > 10) {
@@ -179,9 +217,11 @@ export function SummaryCardView({
       } else {
         setIsScrolled(window.scrollY > 10);
       }
+      updateBottomBg();
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', updateBottomBg, { passive: true });
     if (scrollContainer) {
       scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
     }
@@ -189,11 +229,13 @@ export function SummaryCardView({
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', updateBottomBg);
       if (scrollContainer) {
         scrollContainer.removeEventListener('scroll', handleScroll);
       }
+      document.body.style.removeProperty('--summary-bottom-bg');
     };
-  }, []);
+  }, [loadingSummary, summaryError]);
 
   // Accordion card states:
   // 기본 노출 화면은 3대 지표 카드 모두 스프레드 화살표가 펴지지 않은 접힘 상태
@@ -207,6 +249,61 @@ export function SummaryCardView({
   const toggleCard = (key: string) => {
     setExpandedCards((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  // Detail Items (S-03): 가상 데이터가 주입되지 않도록 props/data 기반으로만 결정
+  const finalDetailItems = data?.detailItems ?? propDetailItems ?? [];
+
+  // 세부 검진 항목: 값이 없는 항목은 화면에 노출하지 않으며, 이미지 판단에서도 제외
+  const visibleDetailItems = (finalDetailItems || []).filter((item) => isValidDetailValue(item.value));
+
+  // 아코디언 카드 펼침/접힘 및 세부항목 펼침, 데이터 상태 전환 시 하단 배경색 즉시 동기화
+  useEffect(() => {
+    // 로딩 중이거나 오류 상태, 데이터 부재 시 기본 배경색 유지 후 실행 제한
+    if (loadingSummary || summaryError || (!summaryData && !data)) {
+      if (typeof document !== 'undefined') {
+        document.body.style.setProperty('--summary-bottom-bg', '#F2F4F6');
+      }
+      return;
+    }
+
+    const updateBottomBg = () => {
+      const scrollEl = document.getElementById('mockup-scroll-container');
+      const targetY = scrollEl
+        ? scrollEl.getBoundingClientRect().bottom - 2
+        : typeof window !== 'undefined' ? window.innerHeight - 2 : 800;
+
+      const sections = [
+        { id: 'summary_footer', bg: '#F2F4F6' },
+        { id: 'summary_disclaimer', bg: '#F2F4F6' },
+        { id: 'health_checkup_details', bg: '#FFFFFF' },
+        { id: 'key_health_metrics', bg: '#F2F4F6' },
+        { id: 'health_summary_card', bg: '#EAF5EF' },
+      ];
+
+      let matchedBg = '#F2F4F6';
+      for (const section of sections) {
+        const el = document.getElementById(section.id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= targetY && rect.bottom >= targetY - 1) {
+            matchedBg = section.bg;
+            break;
+          }
+        }
+      }
+
+      if (scrollEl) {
+        const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5;
+        if (atBottom) {
+          matchedBg = '#F2F4F6';
+        }
+      }
+
+      document.body.style.setProperty('--summary-bottom-bg', matchedBg);
+    };
+
+    updateBottomBg();
+  }, [loadingSummary, summaryError, summaryData, data, expandedCards, detailExpanded, visibleDetailItems?.length]);
 
   // 1. S-02-01: Loading State
   if (loadingSummary) {
@@ -352,8 +449,19 @@ export function SummaryCardView({
     diastolicPercent: 50,
   };
   const bpChatbotText = data?.bpCard?.chatbotButtonText || 'AI 루루와 상담하기';
-  const bpHospitalTitle = !isBpMissing ? (data?.bpCard?.hospitalTitle || (bpGrade === 'DANGER' ? '병원 상담을 권장해요' : undefined)) : undefined;
-  const bpHospitalDesc = !isBpMissing ? (data?.bpCard?.hospitalDescription || (bpGrade === 'DANGER' ? '고혈압 의심 범위로 정기적인 혈압 측정과 전문의 상담을 권장합니다.' : undefined)) : undefined;
+  const isBpHospitalEligible = !isBpMissing && (
+    rawBp?.ruleId === 'T03-01' ||
+    rawBp?.ruleId === 'T03-02' ||
+    data?.bpCard?.ruleId === 'T03-01' ||
+    data?.bpCard?.ruleId === 'T03-02' ||
+    (() => {
+      const s = bpScaleData.systolic;
+      const d = bpScaleData.diastolic;
+      return (s != null && s >= 140) || (d != null && d >= 90);
+    })()
+  );
+  const bpHospitalTitle = !isBpMissing ? (data?.bpCard?.hospitalTitle || (isBpHospitalEligible ? '병원 상담을 권장해요' : undefined)) : undefined;
+  const bpHospitalDesc = !isBpMissing ? (data?.bpCard?.hospitalDescription || (isBpHospitalEligible ? '정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요.' : undefined)) : undefined;
 
   // Card 2: 혈당
   const glucoseName = data?.glucoseCard?.name || rawGlucose?.name || '혈당';
@@ -371,7 +479,7 @@ export function SummaryCardView({
   const glucoseValue = isGlucoseMissing ? '—' : glucoseRawValue;
   const glucoseUnit = isGlucoseMissing ? '' : glucoseRawUnit;
   const glucoseTrend = !isGlucoseMissing && (data?.glucoseCard?.trendText || (rawGlucose?.comparison?.diffText ? `이전 대비 ${rawGlucose.comparison.diffText}` : ''));
-  const glucoseDesc = data?.glucoseCard?.description || rawGlucose?.definition || '공복 상태에서 잰 혈액 속 포도당 양이에요.';
+  const glucoseDesc = data?.glucoseCard?.description || rawGlucose?.definition || '공복 상태에서 측정한 혈액 속 포도당의 양이에요.';
   const glucoseWarningDisplay = !isGlucoseMissing && (data?.glucoseCard?.warningDisplay ?? rawGlucose?.warningDisplay ?? false);
   const glucoseWarningMessage = data?.glucoseCard?.warningMessage || data?.glucoseCard?.bulletNote || rawGlucose?.warningMessage || rawGlucose?.bulletNote || '';
   const glucoseDetailedStage = isGlucoseMissing ? '정보 없음' : (data?.glucoseCard?.detailedStage || rawGlucose?.detailedStage || '정보 없음');
@@ -380,8 +488,16 @@ export function SummaryCardView({
     ? `${data.glucoseCard.markerPositionPercent}%`
     : `${rawGlucose?.rangeBar?.markerPercent ?? 50}%`;
   const glucoseChatbotText = data?.glucoseCard?.chatbotButtonText || 'AI 루루와 상담하기';
-  const glucoseHospitalTitle = !isGlucoseMissing ? (data?.glucoseCard?.hospitalTitle || (glucoseGrade === 'DANGER' ? '병원 상담을 권장해요' : undefined)) : undefined;
-  const glucoseHospitalDesc = !isGlucoseMissing ? (data?.glucoseCard?.hospitalDescription || (glucoseGrade === 'DANGER' ? '정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요.' : undefined)) : undefined;
+  const isGlucoseHospitalEligible = !isGlucoseMissing && (
+    rawGlucose?.ruleId === 'T07-01' ||
+    data?.glucoseCard?.ruleId === 'T07-01' ||
+    (() => {
+      const val = parseFloat(glucoseRawValue);
+      return !isNaN(val) && val >= 126;
+    })()
+  );
+  const glucoseHospitalTitle = !isGlucoseMissing ? (data?.glucoseCard?.hospitalTitle || (isGlucoseHospitalEligible ? '병원 상담을 권장해요' : undefined)) : undefined;
+  const glucoseHospitalDesc = !isGlucoseMissing ? (data?.glucoseCard?.hospitalDescription || (isGlucoseHospitalEligible ? '정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요.' : undefined)) : undefined;
 
   // Card 3: 총콜레스테롤
   const cholName = data?.cholesterolCard?.name || rawChol?.name || '총콜레스테롤';
@@ -399,7 +515,7 @@ export function SummaryCardView({
   const cholValue = isCholMissing ? '—' : cholRawValue;
   const cholUnit = isCholMissing ? '' : cholRawUnit;
   const cholTrend = !isCholMissing && (data?.cholesterolCard?.trendText || (rawChol?.comparison?.diffText ? `이전 대비 ${rawChol.comparison.diffText}` : ''));
-  const cholDesc = data?.cholesterolCard?.description || rawChol?.definition || '혈액 속 콜레스테롤의 전체 양이에요.';
+  const cholDesc = data?.cholesterolCard?.description || rawChol?.definition || '혈액 속 여러 종류의 콜레스테롤을 합친 검사값이에요.';
   const cholWarningDisplay = !isCholMissing && (data?.cholesterolCard?.warningDisplay ?? rawChol?.warningDisplay ?? false);
   const cholWarningMessage = data?.cholesterolCard?.warningMessage || data?.cholesterolCard?.bulletNote || rawChol?.warningMessage || rawChol?.bulletNote || '';
   const cholDetailedStage = isCholMissing ? '정보 없음' : (data?.cholesterolCard?.detailedStage || rawChol?.detailedStage || '정보 없음');
@@ -410,12 +526,6 @@ export function SummaryCardView({
   const cholChatbotText = data?.cholesterolCard?.chatbotButtonText || 'AI 루루와 상담하기';
   const cholHospitalTitle = !isCholMissing ? (data?.cholesterolCard?.hospitalTitle || (cholGrade === 'DANGER' ? '병원 상담을 권장해요' : undefined)) : undefined;
   const cholHospitalDesc = !isCholMissing ? (data?.cholesterolCard?.hospitalDescription || (cholGrade === 'DANGER' ? '높은 수치가 이어지면 심혈관질환 위험이 높아질 수 있어요. 생활습관 교정과 의료진 상담을 권장합니다.' : undefined)) : undefined;
-
-  // Detail Items (S-03): 가상 데이터가 주입되지 않도록 props/data 기반으로만 결정
-  const finalDetailItems = data?.detailItems ?? propDetailItems ?? [];
-
-  // 세부 검진 항목: 값이 없는 항목은 화면에 노출하지 않으며, 이미지 판단에서도 제외
-  const visibleDetailItems = (finalDetailItems || []).filter((item) => isValidDetailValue(item.value));
 
   // 상단 건강요약 카드 이미지 선택 로직 (표 기준 규칙)
   const selectedHero: HeroImageSelectionResult = selectSummaryHeroImage({
@@ -462,7 +572,7 @@ export function SummaryCardView({
   };
 
   return (
-    <div className="w-full max-w-[402px] min-h-screen bg-white text-[#1A1A1A] mx-auto flex flex-col relative shadow-xl overflow-x-clip font-sans select-none">
+    <div id="summary_card_view" className="w-full max-w-[402px] min-h-screen bg-white text-[#1A1A1A] mx-auto flex flex-col relative shadow-xl overflow-x-clip font-sans select-none">
       {/* Dev Mode Banner if provided */}
       {badgeNotice && (
         <div className="bg-[#173B35] text-white text-[11px] font-medium py-1 px-3 text-center z-50">
@@ -676,7 +786,7 @@ export function SummaryCardView({
                         className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
                         style={{ left: `${Math.min(Math.max(bpScaleData.systolicPercent, 12), 88)}%` }}
                       >
-                        <div className="bg-[#173B35] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                        <div className="bg-[#173B35] text-white text-[11px] font-bold px-[6px] py-[2px] rounded-full shadow-xs whitespace-nowrap text-center">
                           수축기 {bpScaleData.systolic ?? '-'}
                         </div>
                         <svg width="6" height="3" viewBox="0 0 6 3" fill="none" className="-mt-px">
@@ -703,7 +813,7 @@ export function SummaryCardView({
                       <span>120</span>
                       <span>140</span>
                     </div>
-                    <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-0.5 px-3">
+                    <div className="flex justify-between text-[11px] font-medium text-[#5F6B66] mt-0.5 px-3">
                       <span>정상</span>
                       <span>경계</span>
                       <span>주의</span>
@@ -722,7 +832,7 @@ export function SummaryCardView({
                         className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
                         style={{ left: `${Math.min(Math.max(bpScaleData.diastolicPercent, 12), 88)}%` }}
                       >
-                        <div className="bg-[#173B35] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                        <div className="bg-[#173B35] text-white text-[11px] font-bold px-[6px] py-[2px] rounded-full shadow-xs whitespace-nowrap text-center">
                           이완기 {bpScaleData.diastolic ?? '-'}
                         </div>
                         <svg width="6" height="3" viewBox="0 0 6 3" fill="none" className="-mt-px">
@@ -749,7 +859,7 @@ export function SummaryCardView({
                       <span>80</span>
                       <span>90</span>
                     </div>
-                    <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-0.5 px-3">
+                    <div className="flex justify-between text-[11px] font-medium text-[#5F6B66] mt-0.5 px-3">
                       <span>정상</span>
                       <span>경계</span>
                       <span>주의</span>
@@ -804,14 +914,26 @@ export function SummaryCardView({
                 </svg>
               </button>
 
-              {/* Hospital Guidance Box */}
-              {!isBpMissing && bpHospitalTitle && bpHospitalDesc && (
-                <div className="w-full max-w-[294px] mx-auto mt-3 bg-[#FCEBE8] rounded-[15px] p-4 border border-[#E0533D]/10">
-                  <h4 className="text-[14px] font-bold text-[#E0533D] mb-1.5">{bpHospitalTitle}</h4>
-                  <p className="text-[13px] text-[#5F6B66] leading-relaxed">
-                    {bpHospitalDesc}
-                  </p>
+              {/* Hospital Guidance Box - Frame 23.svg (고혈압 의심 T03-01, T03-02: 수축기 >= 140 또는 이완기 >= 90) */}
+              {isBpHospitalEligible ? (
+                <div className="w-full max-w-[294px] mx-auto mt-3">
+                  <img
+                    src="/images/summary/hospital-consultation.svg"
+                    alt="병원 상담을 권장해요. 정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요. 실제 면제 조건 충족 여부는 병원 확인이 필요합니다"
+                    width={294}
+                    height={132}
+                    className="w-full h-auto rounded-[15px] block select-none"
+                  />
                 </div>
+              ) : (
+                !isBpMissing && bpHospitalTitle && bpHospitalDesc && (
+                  <div className="w-full max-w-[294px] mx-auto mt-3 bg-[#FCEBE8] rounded-[15px] p-4 border border-[#E0533D]/10">
+                    <h4 className="text-[14px] font-bold text-[#E0533D] mb-1.5">{bpHospitalTitle}</h4>
+                    <p className="text-[13px] text-[#5F6B66] leading-relaxed">
+                      {bpHospitalDesc}
+                    </p>
+                  </div>
+                )
               )}
             </div>
           )}
@@ -902,7 +1024,7 @@ export function SummaryCardView({
                       className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
                       style={{ left: `${Math.min(Math.max(parseFloat(glucoseMarkerPos) || 50, 12), 88)}%` }}
                     >
-                      <div className="bg-[#173B35] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                      <div className="bg-[#173B35] text-white text-[11px] font-bold px-[6px] py-[2px] rounded-full shadow-xs whitespace-nowrap text-center">
                         지금 {glucoseValue}
                       </div>
                       <svg width="6" height="3" viewBox="0 0 6 3" fill="none" className="-mt-px">
@@ -938,7 +1060,7 @@ export function SummaryCardView({
                   </div>
 
                   {/* Labels below bar: 낮음, 정상, 전단계, 주의 */}
-                  <div className="flex justify-between text-[11px] font-medium text-[#8C9691] mt-0.5 px-2">
+                  <div className="flex justify-between text-[11px] font-medium text-[#5F6B66] mt-0.5 px-2">
                     <span className="w-12 text-left">낮음</span>
                     <span className="text-center">정상</span>
                     <span className="text-center">전단계</span>
@@ -993,14 +1115,26 @@ export function SummaryCardView({
                 </svg>
               </button>
 
-              {/* Hospital Guidance Box */}
-              {!isGlucoseMissing && glucoseHospitalTitle && glucoseHospitalDesc && (
-                <div className="w-full max-w-[294px] mx-auto mt-3 bg-[#FCEBE8] rounded-[15px] p-4 border border-[#E0533D]/10">
-                  <h4 className="text-[14px] font-bold text-[#E0533D] mb-1.5">{glucoseHospitalTitle}</h4>
-                  <p className="text-[13px] text-[#5F6B66] leading-relaxed">
-                    {glucoseHospitalDesc}
-                  </p>
+              {/* Hospital Guidance Box - Frame 23.svg (당뇨병 의심 T07-01: 공복혈당 >= 126) */}
+              {isGlucoseHospitalEligible ? (
+                <div className="w-full max-w-[294px] mx-auto mt-3">
+                  <img
+                    src="/images/summary/hospital-consultation.svg"
+                    alt="병원 상담을 권장해요. 정확한 판단은 의료진과 함께 확인하세요. 검진 후 첫 진료비는 면제될 수 있어요. 실제 면제 조건 충족 여부는 병원 확인이 필요합니다"
+                    width={294}
+                    height={132}
+                    className="w-full h-auto rounded-[15px] block select-none"
+                  />
                 </div>
+              ) : (
+                !isGlucoseMissing && glucoseHospitalTitle && glucoseHospitalDesc && (
+                  <div className="w-full max-w-[294px] mx-auto mt-3 bg-[#FCEBE8] rounded-[15px] p-4 border border-[#E0533D]/10">
+                    <h4 className="text-[14px] font-bold text-[#E0533D] mb-1.5">{glucoseHospitalTitle}</h4>
+                    <p className="text-[13px] text-[#5F6B66] leading-relaxed">
+                      {glucoseHospitalDesc}
+                    </p>
+                  </div>
+                )
               )}
             </div>
           )}
@@ -1098,7 +1232,7 @@ export function SummaryCardView({
                       className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
                       style={{ left: `${Math.min(Math.max(parseFloat(cholMarkerPos) || 50, 12), 88)}%` }}
                     >
-                      <div className="bg-[#173B35] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                      <div className="bg-[#173B35] text-white text-[11px] font-bold px-[6px] py-[2px] rounded-full shadow-xs whitespace-nowrap text-center">
                         지금 {cholValue}
                       </div>
                       <svg width="6" height="3" viewBox="0 0 6 3" fill="none" className="-mt-px">
@@ -1130,9 +1264,9 @@ export function SummaryCardView({
                   </div>
 
                   {/* Labels below bar: 정상, 경계, 주의 */}
-                  <div className="flex justify-between text-[12px] font-medium text-[#8C9691] mt-0.5 px-4">
+                  <div className="flex justify-between text-[12px] font-medium text-[#5F6B66] mt-0.5 px-4">
                     <span>정상</span>
-                    <span className="text-[#8C9691]">경계</span>
+                    <span>경계</span>
                     <span>주의</span>
                   </div>
                 </div>
@@ -1248,13 +1382,14 @@ export function SummaryCardView({
                 <div>
                   {visibleDetailItems.map((item, idx) => {
                     const isAbnormal = isDetailItemAbnormal(item);
-                    const isUnavailable = isDetailItemUnavailable(item);
-                    const badgeLabel = isAbnormal ? '비정상' : isUnavailable ? '판정불가' : '정상';
+                    // 정책:
+                    // A (판정 가능): 정상/비정상 칩 노출
+                    // B (성별/검사실 기준 누락으로 판정 불가): 수치만 노출, 칩 생략 (임의 판정 및 '판정불가'/'정보없음' 칩 표시 금지)
+                    const hasJudgeableStatus = item.isNormal !== undefined;
+                    const badgeLabel = isAbnormal ? '비정상' : '정상';
                     const badgeClass = isAbnormal
-                      ? 'bg-[#FCEBE8] text-[#B8402C]'
-                      : isUnavailable
-                      ? 'bg-gray-100 text-[#8C9691]'
-                      : 'bg-[#EAF5EF] text-[#156D56]';
+                      ? 'min-w-[40px] px-2 h-5 rounded-[10px] text-[11px] font-bold bg-[#FCEBE8] text-[#B8402C] flex items-center justify-center whitespace-nowrap text-center'
+                      : 'w-[40px] h-5 rounded-[10px] text-[11px] font-bold bg-[#EAF5EF] text-[#156D56] flex items-center justify-center whitespace-nowrap text-center';
 
                     return (
                       <div key={idx} className="h-[53px] flex items-center justify-between text-[14px] border-b border-[#E9EEEB]">
@@ -1263,9 +1398,11 @@ export function SummaryCardView({
                           <span className="text-[#173B35] font-bold text-[15px] tabular-nums tracking-tight">
                             {item.value}{item.unit ? ` ${item.unit}` : ''}
                           </span>
-                          <span className={`w-14 h-5 rounded-full text-[11px] font-bold ${badgeClass} flex items-center justify-center`}>
-                            {badgeLabel}
-                          </span>
+                          {hasJudgeableStatus && (
+                            <span className={badgeClass}>
+                              {badgeLabel}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -1282,13 +1419,13 @@ export function SummaryCardView({
       </section>
 
       {/* Gray Band: Medical Disclaimer (Exact match to S-02-03.svg: y=2425, height 89px, bg #F2F4F6) */}
-      <div className="bg-[#F2F4F6] py-5 px-7 text-[12px] text-[#5F6B66] leading-relaxed space-y-1">
+      <div id="summary_disclaimer" className="bg-[#F2F4F6] py-5 px-7 text-[12px] text-[#5F6B66] leading-relaxed space-y-1">
         <p>• 하루의 판정은 진단이 아니에요. 정확한 판단은 의료진에게 확인해주세요.</p>
         <p>• 판정 기준: 국민건강보험공단 국가건강검진</p>
       </div>
 
-      {/* Footer Area: Bottom scroll clearance for floating button */}
-      <footer className="bg-white h-16" />
+      {/* Footer Area: Bottom scroll clearance for floating button - seamless gray background */}
+      <footer id="summary_footer" className="bg-[#F2F4F6] h-16 pb-[env(safe-area-inset-bottom,0px)]" />
 
       {/* AI Chatbot Floating Action Button (FAB) - Exact match to S-02-03 mvp 범위 디자인.svg: x=304, y=2212, w=64, h=64, right=34, bottom=44 */}
       {(() => {
@@ -1330,6 +1467,7 @@ export function SummaryCardView({
         (() => {
           const drawerJsx = (
             <div
+              id="summary_menu_drawer"
               className="fixed inset-0 z-50 flex"
               style={portalTarget ? { position: 'absolute', inset: 0, zIndex: 50 } : undefined}
               role="dialog"

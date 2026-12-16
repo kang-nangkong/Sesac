@@ -89,6 +89,7 @@ export function isValidDetailValue(val: any): boolean {
  * 세부 검진 항목의 판정 불가 여부 검사
  */
 export function isDetailItemUnavailable(item: DetailItemInput): boolean {
+  if (item.isNormal === undefined && (!item.evaluation || item.evaluation.trim() === '')) return true;
   const ev = (item.evaluation || '').trim();
   if (!ev) return false;
   return (

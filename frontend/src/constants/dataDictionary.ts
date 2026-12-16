@@ -44,12 +44,12 @@ export const INDICATOR_META: Record<IndicatorKey, { name: string; definition: st
   },
   glucose: {
     name: '혈당',
-    definition: '공복 상태에서 잰 혈액 속 포도당 양이에요.',
+    definition: '공복 상태에서 측정한 혈액 속 포도당의 양이에요.',
     unit: 'mg/dL',
   },
   cholesterol: {
     name: '총콜레스테롤',
-    definition: '혈액 속 콜레스테롤의 전체 양이에요.',
+    definition: '혈액 속 여러 종류의 콜레스테롤을 합친 검사값이에요.',
     unit: 'mg/dL',
   },
 };
