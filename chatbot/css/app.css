@@ -54,11 +54,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   flex-shrink: 0;
   user-select: none;
 }
+.mockup-status-bar { line-height: 1; }
 .mockup-status-icons {
   display: flex;
   align-items: center;
   gap: 6px;
 }
+/* 전역 svg 선 스타일(stroke 2px)이 상태바 아이콘에 번져 두껍고 잘려 보이던 문제: 다른 화면과 같은 채움 아이콘으로 */
+.mockup-status-icons svg { display: block; fill: currentColor; stroke: none; stroke-width: 1; overflow: visible; }
 .mockup-home-indicator {
   position: absolute;
   bottom: 0;
@@ -285,7 +288,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .disclaimer { margin: 12px 0 0; text-align: center; font-size: 12.5px; color: var(--ink-mute); }
 
 /* ── 메뉴 ── */
-.menu { position: absolute; z-index: 10; right: 16px; top: calc(env(safe-area-inset-top) + 68px); min-width: 200px; background: #fff; border-radius: var(--r); box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; display: grid; }
+.menu { position: absolute; z-index: 10; right: 16px; top: calc(env(safe-area-inset-top) + var(--status-h) + 56px); min-width: 200px; background: #fff; border-radius: var(--r); box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; display: grid; }
 .menu button { text-align: left; padding: 12px 14px; border-radius: var(--r); font-size: 15px; }
 .menu button:hover, .menu button:focus-visible { background: var(--bg); }
 
@@ -311,7 +314,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 @keyframes fade { from { opacity: 0; } }
 
 /* ── 토스트 ── */
-.toast { position: absolute; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top) + 92px); transform: translateX(-50%); background: rgba(26, 26, 26, .86); color: #fff; font-size: 14px; padding: 10px 16px; border-radius: var(--r); width: max-content; max-width: calc(100% - 40px); text-align: center; pointer-events: none; }
+.toast { position: absolute; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top) + var(--status-h) + 64px); transform: translateX(-50%); background: rgba(26, 26, 26, .86); color: #fff; font-size: 14px; padding: 10px 16px; border-radius: var(--r); width: max-content; max-width: calc(100% - 40px); text-align: center; pointer-events: none; }
 
 /* 화면이 길 때(PC 등) 빈 대화의 캐릭터·제목 묶음을 남는 공간의 세로 가운데로. 짧은 화면은 그대로 */
 .chat.is-empty .home-hero { margin-block: auto; padding-bottom: 8px; }
@@ -335,6 +338,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .terms-foot { padding: 12px 16px calc(env(safe-area-inset-bottom) + var(--home-h) + 12px); background: #fff; }
 .btn-terms { width: 100%; height: 50px; border-radius: var(--r); background: #1E5C47; color: #fff; font-size: 16px; font-weight: 700; }
 .terms-bar span.icon-btn { visibility: hidden; }
+
+/* ── 이용 불가 안내 팝업 ── */
+.alert-wrap { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 0 24px; }
+.alert { position: relative; width: 100%; background: #fff; border-radius: var(--r); padding: 28px 20px 20px; text-align: center; animation: fade .2s; }
+.alert h2 { margin: 0 0 8px; font-size: 18px; font-weight: 800; color: var(--ink-strong); }
+.alert p { margin: 0 0 20px; font-size: 14px; color: var(--ink-sub); }
+.alert .btn-primary { height: 50px; font-size: 16px; }
 
 /* ── 데모 패널: 테스트 유저 (앱 화면 밖, 데스크톱 전용) ── */
 @media (min-width: 900px) {

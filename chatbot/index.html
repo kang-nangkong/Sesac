@@ -186,6 +186,16 @@
 
     <div class="toast" id="toast" role="status" hidden></div>
 
+    <!-- 동의 철회 후 이용 불가 안내 팝업 -->
+    <div class="alert-wrap" id="withdrawn" hidden>
+      <div class="dim"></div>
+      <div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="withdrawn-title" aria-describedby="withdrawn-desc">
+        <h2 id="withdrawn-title">AI 루루를 이용할 수 없어요</h2>
+        <p id="withdrawn-desc">동의를 철회해서 대화 내용을 모두 삭제했어요.<br>다시 동의하면 AI 루루를 이용할 수 있어요.</p>
+        <button class="btn-primary" data-action="withdrawn-ok">확인</button>
+      </div>
+    </div>
+
     <!-- Mockup Home Indicator -->
     <div class="mockup-home-indicator">
       <div class="mockup-home-bar"></div>

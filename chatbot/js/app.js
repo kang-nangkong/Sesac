@@ -125,7 +125,7 @@
   function closeSheet() { sheet.hidden = true; }
   // 첫 진입: [선택] 동의 없이는 시작할 수 없으니 미동의 시 버튼 비활성화, 문구는 항상 '동의하고 시작하기'
   function syncConsentBtn() {
-    if (sheetMode === 'settings') { consentGo.disabled = false; consentGo.textContent = '저장하기'; return; }
+    if (sheetMode === 'settings') { consentGo.disabled = false; consentGo.textContent = consentBox.checked ? '저장하기' : '동의 철회하기'; return; }
     consentGo.disabled = !consentBox.checked;
     consentGo.textContent = '동의하고 시작하기';
   }
@@ -231,8 +231,15 @@
       const t = $('#screen-terms'); t.hidden = false; t.querySelector('.terms-body').scrollTop = 0;
       t.querySelector('[data-action="terms-close"]').focus({ preventScroll: true });
     },
-    'terms-close'() {
+    'terms-close'(btn) {
       $('#screen-terms').hidden = true; $('.chev').focus({ preventScroll: true });
+      // 약관 상세 하단 [확인] = 해당 약관 동의 (상단 뒤로가기는 동의 없이 닫기만)
+      if (btn && btn.classList.contains('btn-terms') && !sheet.hidden) { consentBox.checked = true; syncConsentBtn(); }
+    },
+    'withdrawn-ok'() {
+      $('#withdrawn').hidden = true;
+      if (window.HaruBridge || cfg.integratedMode) return leave(); // 요약카드 화면으로
+      show('intro');
     },
     async 'consent-agree'() {
       if (sheetMode !== 'settings' && !consentBox.checked) return;
@@ -248,6 +255,13 @@
           toast('동의 상태를 저장하지 못했어요. 다시 시도해 주세요.');
           return;
         }
+      }
+      // 동의 철회: 대화 삭제 → 이용 불가 안내 → 요약카드로 (일반 챗봇으로 넘어가지 않음)
+      if (sheetMode === 'settings' && !consentBox.checked) {
+        up().consentDone = false; up().useCheckup = false; store.save(prefs);
+        resetChat(); closeSheet(); renderModeChip(); renderSuggestions();
+        $('#withdrawn').hidden = false; $('#withdrawn .btn-primary').focus({ preventScroll: true });
+        return;
       }
       up().consentDone = true; up().useCheckup = consentBox.checked; store.save(prefs);
       closeSheet(); renderModeChip(); renderSuggestions();
@@ -317,6 +331,7 @@
           up().consentDone = true;
           up().useCheckup = true;
         } else {
+          up().consentDone = false; // 서버에서 동의가 없으면(철회 포함) 다시 동의를 받는다
           up().useCheckup = false;
         }
         store.save(prefs);
