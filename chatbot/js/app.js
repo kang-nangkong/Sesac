@@ -21,6 +21,30 @@
   const sheet = $('#consent'), consentBox = $('#consent-checkup'), consentGo = $('#consent-go');
   let introReturnsToChat = false, sheetMode = 'onboarding';
 
+  /* ---------- GA4(GTM) 측정 ---------- */
+  // 테스터 ID: 요약카드(/summary?tester=T01)가 localStorage에 저장한 값을 함께 보낸다.
+  // 챗봇 주소에 ?tester=T01 이 붙어 있으면 그 값을 저장해서 쓴다.
+  // 검진 수치·판정·질문 원문은 보내지 않는다.
+  const TESTER_KEY = 'haru_tester_id';
+  try {
+    const t = new URLSearchParams(location.search).get('tester');
+    if (t) localStorage.setItem(TESTER_KEY, t);
+  } catch { /* 저장 불가 환경 */ }
+  let firstMessageTracked = false;
+  function track(event, params = {}) {
+    let testerId;
+    try { testerId = localStorage.getItem(TESTER_KEY) || undefined; } catch { /* 저장 불가 환경 */ }
+    window.dataLayer = window.dataLayer || [];
+    // dataLayer는 이전 값을 기억하므로, 이 이벤트에서 쓰지 않는 매개변수는 undefined로 비운다
+    window.dataLayer.push({
+      event,
+      tester_id: testerId,
+      indicator: undefined, section: undefined, entry_point: undefined,
+      input_type: undefined, elapsed_ms: undefined, engaged_ms: undefined,
+      ...params,
+    });
+  }
+
   // 예전 저장 형식(유저 구분 없는 동의 상태)은 기본 유저의 동의로 옮긴다
   function migrate() {
     if (!prefs.users) prefs.users = {};
@@ -134,7 +158,7 @@
   /* ---------- 대화 ---------- */
   function scrollToEnd() { requestAnimationFrame(() => { scroller.scrollTop = scroller.scrollHeight; }); }
 
-  function send(text) {
+  function send(text, inputType = 'typed') {
     text = text.trim();
     if (!text || session.pending) return;
     if (!session.started) {
@@ -142,6 +166,11 @@
       scr.chat.classList.remove('is-empty');
       input.placeholder = '메세지를 입력해 주세요';
       thread.append(V.dateChip(new Date()));
+      // GA4: 이 화면에서 처음 보낸 질문 1회만 (새 대화를 열어도 다시 보내지 않음)
+      if (!firstMessageTracked) {
+        firstMessageTracked = true;
+        track('chatbot_first_message', { input_type: inputType });
+      }
     }
     thread.append(V.userMsg(text));
     session.history.push({ role: 'user', text });
@@ -167,7 +196,7 @@
       console.warn('[HARU] agent error', err);
       const errRow = V.error(() => { errRow.remove(); ask(text); });
       placeholder.replaceWith(errRow);
-      $('#demo-fail').checked = false;
+      const failBox = $('#demo-fail'); if (failBox) failBox.checked = false;
     } finally {
       session.pending = false; syncSend(); scrollToEnd();
     }
@@ -264,6 +293,7 @@
         $('#withdrawn').hidden = false; $('#withdrawn .btn-primary').focus({ preventScroll: true });
         return;
       }
+      if (sheetMode === 'onboarding') track('chatbot_consent_agree'); // GA4: 첫 진입 동의 성공
       up().consentDone = true; up().useCheckup = consentBox.checked; store.save(prefs);
       closeSheet(); renderModeChip(); renderSuggestions();
       if (sheetMode === 'onboarding') show('chat');
@@ -281,7 +311,7 @@
     const a = e.target.closest('[data-action]');
     if (a && actions[a.dataset.action]) return actions[a.dataset.action](a);
     const q = e.target.closest('[data-ask]');
-    if (q) send(q.dataset.ask);
+    if (q) send(q.dataset.ask, 'suggested');
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -299,13 +329,17 @@
     });
   }
 
+  // 테스트 패널은 화면에서 제거됨. 마크업을 다시 넣으면 그대로 동작하도록 있을 때만 연결
   const demoSel = $('#demo-user');
-  demoSel.replaceChildren(...USERS.map((u) => { const o = document.createElement('option'); o.value = u.userId; o.textContent = `${u.userId} · ${u.summary}`; return o; }));
-  demoSel.addEventListener('change', (e) => switchUser(e.target.value));
-  $('#demo-fail').addEventListener('change', (e) => window.HaruAgent._setFailNext(e.target.checked));
+  if (demoSel) {
+    demoSel.replaceChildren(...USERS.map((u) => { const o = document.createElement('option'); o.value = u.userId; o.textContent = `${u.userId} · ${u.summary}`; return o; }));
+    demoSel.addEventListener('change', (e) => switchUser(e.target.value));
+  }
+  const demoFail = $('#demo-fail');
+  if (demoFail) demoFail.addEventListener('change', (e) => window.HaruAgent._setFailNext(e.target.checked));
 
   if (cfg.integratedMode) {
-    $('#demo').hidden = true;
+    if ($('#demo')) $('#demo').hidden = true;
     fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
       .then((response) => response.json())
       .then((auth) => {
@@ -340,6 +374,7 @@
           up().useCheckup = false;
         }
         store.save(prefs);
+        track('chatbot_arrive'); // GA4: 로그인·검진 정보 확인 후 챗봇 화면 도착
         boot();
       })
       .catch(() => { window.location.href = `http://${window.location.hostname}:5001/`; });
