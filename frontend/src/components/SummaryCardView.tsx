@@ -22,6 +22,15 @@ import {
   isDetailItemUnavailable,
   HeroImageSelectionResult,
 } from '@/lib/summaryImage';
+import {
+  getDetailItemGraphData,
+  DetailGraphData,
+  GraphSegment,
+  GraphCutoff,
+} from '@/lib/detailGraph';
+
+export { getDetailItemGraphData };
+export type { DetailGraphData, GraphSegment, GraphCutoff };
 
 export interface DetailItem {
   name: string;
@@ -30,6 +39,8 @@ export interface DetailItem {
   evaluation?: string;
   category?: string;
   isNormal?: boolean;
+  gender?: 'M' | 'F';
+  refMax?: number;
 }
 
 export const HARU_CHATBOT_URL =
@@ -38,10 +49,7 @@ export const HARU_CHATBOT_URL =
 
 export function handleLandingChatbot() {
   if (typeof window !== 'undefined') {
-    const newWindow = window.open(HARU_CHATBOT_URL, '_blank', 'noopener,noreferrer');
-    if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-      window.location.href = HARU_CHATBOT_URL;
-    }
+    window.location.assign(HARU_CHATBOT_URL);
   }
 }
 
@@ -93,6 +101,7 @@ export interface HealthSummaryScreenData {
 }
 
 export interface SummaryCardViewProps {
+  gender?: 'M' | 'F';
   // Direct data override (for future data modification and custom binding)
   data?: HealthSummaryScreenData;
 
@@ -156,11 +165,10 @@ export function updateSummaryBottomBg() {
   }
 
   // 2. 핵심 주요 지표 개별 카드와 하단 베젤 접촉 검사
-  const metricCardIds = ['card_blood_pressure', 'card_blood_glucose', 'card_total_cholesterol'];
+  const metricCards = Array.from(document.querySelectorAll('#key_health_metrics article'));
   let matchedCardGradient: string | null = null;
 
-  for (const cardId of metricCardIds) {
-    const cardEl = document.getElementById(cardId);
+  for (const cardEl of metricCards) {
     if (cardEl) {
       const cardRect = cardEl.getBoundingClientRect();
       if (cardRect.top <= targetY && cardRect.bottom >= targetY - 1) {
@@ -204,7 +212,111 @@ export function updateSummaryBottomBg() {
   document.body.style.setProperty('--summary-bottom-bg', matchedBg);
 }
 
+interface DetailCardMeta {
+  displayName: string;
+  badgeLabel: string;
+  badgeGrade: 'NORMAL' | 'CAUTION' | 'DANGER';
+  badgeStyle: string;
+  definition: string;
+  detailedStage: string;
+  warningMessage: string;
+}
+
+function getDetailItemCardMeta(item: DetailItem): DetailCardMeta {
+  const rawName = item.name.trim();
+  let displayName = rawName;
+  if (rawName.includes('감마지티피') || rawName.includes('γ-GTP') || rawName.includes('yGPT')) {
+    displayName = '감마지티피 GGT';
+  }
+
+  const evalStr = item.evaluation || '';
+  let badgeLabel = '비정상';
+  let badgeGrade: 'NORMAL' | 'CAUTION' | 'DANGER' = 'DANGER';
+
+  if (evalStr.includes('경계')) {
+    badgeLabel = '경계';
+    badgeGrade = 'CAUTION';
+  } else if (evalStr.includes('주의')) {
+    badgeLabel = '주의';
+    badgeGrade = 'DANGER';
+  } else if (evalStr.includes('정상')) {
+    badgeLabel = '정상';
+    badgeGrade = 'NORMAL';
+  }
+
+  const badgeStyle =
+    badgeGrade === 'NORMAL'
+      ? 'bg-[#EAF5EF] text-[#156D56]'
+      : badgeGrade === 'CAUTION'
+      ? 'bg-[#FFECCD] text-[#D98A0B]'
+      : 'bg-[#FCEBE8] text-[#B8402C]';
+
+  const detailedStage = evalStr || badgeLabel;
+
+  let definition = '검진기관에서 측정한 세부 검진 항목이에요.';
+  let warningMessage = '정기적인 검진과 생활습관 관리가 필요해요.';
+
+  if (rawName.includes('감마지티피') || rawName.includes('GGT') || rawName.includes('GTP')) {
+    definition = '간과 간에서 만든 소화액이 지나가는 길의 상태를 살펴볼 때 쓰는 효소예요.';
+    warningMessage = '높은 수치가 이어지면 간·담도 상태를 확인해야 해요.';
+  } else if (rawName.includes('AST')) {
+    definition = '간이나 근육 등의 세포 상태를 살펴보는 효소의 검사값이에요.';
+    warningMessage = '높은 수치가 이어지면 원인을 확인해야 해요.';
+  } else if (rawName.includes('ALT')) {
+    definition = '간세포 상태를 살펴볼 때 사용하는 효소의 검사값이에요.';
+    warningMessage = '높은 수치가 이어지면 원인을 확인해야 해요.';
+  } else if (rawName.includes('HDL')) {
+    definition = '콜레스테롤을 간으로 회수하는 과정에 관여하는 HDL의 검사값이에요.';
+    warningMessage = '낮은 수치가 이어지면 심혈관질환 위험이 높아질 수 있어요.';
+  } else if (rawName.includes('LDL')) {
+    definition = '혈액 속 LDL 콜레스테롤의 검사값이에요.';
+    warningMessage = '높은 수치가 이어지면 심혈관질환 위험이 높아질 수 있어요.';
+  } else if (rawName.includes('중성지방')) {
+    definition = '에너지로 쓰거나 저장하는 지방의 혈액 속 양이에요.';
+    warningMessage = '높은 수치가 이어지면 심혈관질환 위험이 높아질 수 있어요.';
+  } else if (rawName.includes('BMI') || rawName.includes('체질량지수')) {
+    definition = '키에 비해 몸무게가 얼마나 나가는지 보는 체격 지표예요.';
+    if (evalStr.includes('저체중')) {
+      warningMessage = '저체중 범위에요.';
+    } else if (evalStr.includes('2단계') || evalStr.includes('3단계')) {
+      warningMessage = '이 범위가 이어지면 비만 관련 질환 위험이 높아질 수 있어요.';
+    } else {
+      warningMessage = '과체중 범위에요.';
+    }
+  } else if (rawName.includes('허리둘레')) {
+    definition = '배 주변 지방 축적을 간접적으로 살펴보는 허리둘레 측정값이에요.';
+    warningMessage = '허리둘레가 높은 상태가 이어지면 대사질환 위험이 높아질 수 있어요.';
+  } else if (rawName.includes('혈색소')) {
+    definition = '피 속에서 산소를 운반하는 혈색소의 농도예요.';
+    warningMessage = '낮은 수치가 이어지면 빈혈 관련 증상이 나타날 수 있어요.';
+  } else if (rawName.includes('크레아티닌')) {
+    definition = '근육에서 생겨 주로 콩팥으로 배출되는 노폐물의 혈액 속 농도예요.';
+    warningMessage = '높은 수치가 이어지면 콩팥 기능을 확인해야 해요.';
+  } else if (rawName.includes('사구체여과율') || rawName.includes('eGFR') || rawName.includes('GFR')) {
+    definition = '콩팥이 혈액을 거르는 기능을 추정한 검사값이에요.';
+    warningMessage = evalStr.includes('주의')
+      ? '낮은 수치가 이어지면 콩팥 기능 저하 여부를 확인해야 해요.'
+      : '콩팥의 여과 기능이 낮아진 범위에요.';
+  } else if (rawName.includes('요단백')) {
+    definition = '소변에서 단백질이 검출되는지 확인한 결과예요.';
+    warningMessage = evalStr.includes('주의') || evalStr.includes('양성')
+      ? '반복해서 검출되면 콩팥 손상 여부를 확인해야 해요.'
+      : '소변에서 단백질이 검출됐어요.';
+  }
+
+  return {
+    displayName,
+    badgeLabel,
+    badgeGrade,
+    badgeStyle,
+    definition,
+    detailedStage,
+    warningMessage,
+  };
+}
+
 export function SummaryCardView({
+  gender,
   data,
   loadingSummary = false,
   summaryError = null,
@@ -575,6 +687,63 @@ export function SummaryCardView({
       ? '확인이 필요해요'
       : heroTitleRest;
 
+  // =========================================================================
+  // 검진결과별 항목 노출 정책 (CASE A / CASE B 판정 및 항목 재배치)
+  // [CASE A] 혈압 정상 AND 혈당 정상 AND 총콜레스테롤 정상 AND 세부 비정상 >= 1
+  // [CASE B] 혈압 정상 AND 혈당 정상 AND 총콜레스테롤 결측 AND 세부 비정상 >= 1
+  // =========================================================================
+  const isBpNormal = bpGrade === 'NORMAL' && !isBpMissing;
+  const isGlucoseNormal = glucoseGrade === 'NORMAL' && !isGlucoseMissing;
+  const isCholNormal = cholGrade === 'NORMAL' && !isCholMissing;
+  const isCholMissingOrEmpty = isCholMissing || (cholGrade as string) === 'MISSING' || cholGradeLabel === '정보 없음';
+
+  const abnormalDetailItems = visibleDetailItems.filter(isDetailItemAbnormal);
+  const hasAbnormalDetails = abnormalDetailItems.length > 0;
+
+  const isCaseA = isBpNormal && isGlucoseNormal && isCholNormal && hasAbnormalDetails;
+  const isCaseB = isBpNormal && isGlucoseNormal && isCholMissingOrEmpty && hasAbnormalDetails;
+  const isRelocationActive = isCaseA || isCaseB;
+
+  // S-03 Detailed Examination display list (재배치 적용 시 상단 이동 항목 제외 및 정상 핵심지표 추가)
+  const displayDetailItems: DetailItem[] = (() => {
+    if (!isRelocationActive) {
+      return visibleDetailItems;
+    }
+
+    const remainingItems = visibleDetailItems.filter((item) => !isDetailItemAbnormal(item));
+    const prependedItems: DetailItem[] = [
+      {
+        category: '혈압',
+        name: '혈압',
+        value: bpValue,
+        unit: 'mmHg',
+        evaluation: '정상',
+        isNormal: true,
+      },
+      {
+        category: '혈당',
+        name: '혈당',
+        value: glucoseValue,
+        unit: 'mg/dL',
+        evaluation: '정상',
+        isNormal: true,
+      },
+    ];
+
+    if (isCaseA) {
+      prependedItems.push({
+        category: '지질',
+        name: '총콜레스테롤',
+        value: cholValue,
+        unit: 'mg/dL',
+        evaluation: '정상',
+        isNormal: true,
+      });
+    }
+
+    return [...prependedItems, ...remainingItems];
+  })();
+
   // Helper for badge colors
   const getBadgeStyle = (grade: string) => {
     switch (grade) {
@@ -686,11 +855,17 @@ export function SummaryCardView({
 
         {/* Hero Titles, Subtitles, Date & Scroll Guide */}
         <div className="relative z-10 text-center px-6">
-          {/* Main Title: 2 lines */}
-          <h2 className="text-[24px] font-bold leading-[1.3] tracking-tight">
-            <span className="text-[#2E9E6B] block">{displayHeroTitleHighlight}</span>
-            <span className="text-[#173B35] block">{displayHeroTitleRest}</span>
-          </h2>
+          {/* Main Title: CASE A/B 재배치 활성 시 한 줄 '확인이 필요한 항목이 있어요' (#173B35 단일 색상), 그 외 기존 2줄 유지 */}
+          {isRelocationActive ? (
+            <h2 className="text-[24px] font-bold leading-[1.3] tracking-tight text-[#173B35]">
+              확인이 필요한 항목이 있어요
+            </h2>
+          ) : (
+            <h2 className="text-[24px] font-bold leading-[1.3] tracking-tight">
+              <span className="text-[#2E9E6B] block">{displayHeroTitleHighlight}</span>
+              <span className="text-[#173B35] block">{displayHeroTitleRest}</span>
+            </h2>
+          )}
 
           {/* Date & Clinic */}
           <p className="text-[13px] text-[#8C9691] mt-2.5 font-normal tracking-wide">
@@ -715,6 +890,164 @@ export function SummaryCardView({
           <h3 className="text-[24px] font-bold text-[#173B35] tracking-tight">핵심 주요 지표</h3>
         </div>
 
+        {isRelocationActive ? (
+          /* CASE A / CASE B: 비정상 세부 검진 항목들을 상단 핵심 주요 지표 카드로 노출 */
+          abnormalDetailItems.map((item, idx) => {
+            const cardKey = `detail_${idx}_${item.name}`;
+            const isExpanded = !!expandedCards[cardKey];
+            const meta = getDetailItemCardMeta(item);
+            const graphData = getDetailItemGraphData(item, gender);
+
+            return (
+              <article
+                key={cardKey}
+                id={`card_relocated_detail_${idx}`}
+                className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
+                    <span className="text-[18px] font-bold text-[#173B35] break-words">{meta.displayName}</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 whitespace-nowrap ${meta.badgeStyle}`}>
+                      {meta.badgeLabel}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-[18px] font-bold text-[#173B35] tabular-nums tracking-tight">
+                        {item.value}
+                      </span>
+                      {item.unit && <span className="text-[13px] text-[#8C9691] font-normal">{item.unit}</span>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleCard(cardKey)}
+                      className="text-[#8C9691] p-0.5 hover:text-[#173B35] transition-colors cursor-pointer"
+                      aria-label={`${meta.displayName} 카드 ${isExpanded ? '접기' : '펼치기'}`}
+                    >
+                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Definition Description (G열) */}
+                <p className="mt-1 text-[13px] text-[#5F6B66] leading-relaxed">
+                  {meta.definition}
+                </p>
+
+                {/* Warning Badge & Message */}
+                {meta.warningMessage && (
+                  <div className={`mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-full ${
+                    meta.badgeGrade === 'CAUTION'
+                      ? 'bg-[#FCF1DF] text-[#D98A0B]'
+                      : 'bg-[#FCEBE8] text-[#B8402C]'
+                  }`}>
+                    <span className={`w-3.5 h-3.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold leading-none ${
+                      meta.badgeGrade === 'CAUTION'
+                        ? 'bg-[#D98A0B]'
+                        : 'bg-[#B8402C]'
+                    }`}>
+                      !
+                    </span>
+                    <span>{meta.warningMessage}</span>
+                  </div>
+                )}
+
+                {/* Expanded State (스프레드 클릭 시 상세 표시) */}
+                {isExpanded && (
+                  <div className="mt-5 pt-2 border-t border-gray-100">
+                    {graphData ? (
+                      /* 12개 세부 검진 항목 상세 게이지 그래프 */
+                      <div>
+                        <div className="relative pt-6 pb-2">
+                          {/* Tooltip bubble & pointer */}
+                          <div
+                            className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
+                            style={{ left: `${Math.min(Math.max(graphData.markerPos, 12), 88)}%` }}
+                          >
+                            <div className="bg-[#173B35] text-white text-[11px] font-bold px-[6px] py-[2px] rounded-full shadow-xs whitespace-nowrap text-center">
+                              지금 {graphData.markerLabel}
+                            </div>
+                            <svg width="6" height="3" viewBox="0 0 6 3" fill="none" className="-mt-px">
+                              <path d="M0 0L3 3L6 0" fill="#173B35" />
+                            </svg>
+                          </div>
+
+                          {/* 8px Bar Track with 14px centered Circle Marker */}
+                          <div className="relative h-2 w-full flex items-center">
+                            <div className="w-full h-2 rounded-full flex gap-1.5 overflow-hidden">
+                              {graphData.segments.map((seg, sIdx) => (
+                                <div
+                                  key={sIdx}
+                                  className={`h-2 rounded-full ${seg.color}`}
+                                  style={{ width: `${seg.percent}%` }}
+                                  title={seg.title}
+                                />
+                              ))}
+                            </div>
+
+                            <div
+                              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none z-10"
+                              style={{ left: `${graphData.markerPos}%` }}
+                            >
+                              <div className="w-[14px] h-[14px] rounded-full bg-white border-[2.5px] border-[#173B35] shadow-xs" />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Cutoff numbers at bar boundaries */}
+                        {graphData.cutoffs && graphData.cutoffs.length > 0 && (
+                          <div className="relative w-full h-4 mt-1 text-[11px] font-medium text-[#8C9691] tabular-nums">
+                            {graphData.cutoffs.map((cutoff, cIdx) => (
+                              <span
+                                key={cIdx}
+                                className="absolute -translate-x-1/2"
+                                style={{ left: `${cutoff.positionPercent}%` }}
+                              >
+                                {cutoff.label}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Labels below bar */}
+                        <div className="flex justify-between text-[11px] font-medium text-[#5F6B66] mt-0.5 px-3">
+                          {graphData.labels.map((lbl, lIdx) => (
+                            <span key={lIdx}>{lbl}</span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      /* 예외/Fallback: 그래프 계산 불가 시 기존 텍스트 행 표시 */
+                      <div className="flex items-center justify-between py-2 mb-2">
+                        <span className="text-[12px] font-medium text-[#5F6B66]">상세 판정 단계</span>
+                        <span className={`text-[12px] font-bold px-2.5 py-0.5 rounded-full ${meta.badgeStyle}`}>
+                          {meta.detailedStage}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* AI 루루와 상담하기 Button */}
+                    <button
+                      type="button"
+                      onClick={onChatbotClick || handleLandingChatbot}
+                      className="w-full max-w-[294px] h-[54px] rounded-[15px] mt-4 mx-auto text-white font-bold text-[15px] flex items-center justify-between px-5 shadow-xs hover:opacity-95 transition-opacity cursor-pointer"
+                      style={{
+                        background: 'linear-gradient(90deg, #9D7EF1 0%, #33C097 100%)',
+                      }}
+                    >
+                      <span>AI 루루와 상담하기</span>
+                      <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
+                        <path d="M1 1L7 7L1 13" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    </button>
+                  </div>
+                )}
+              </article>
+            );
+          })
+        ) : (
+          <>
         {/* Card 1: 혈압 */}
         <article id="card_blood_pressure" className="w-full max-w-[346px] mx-auto mb-2 bg-white rounded-[15px] border-[0.5px] border-[#D7D7D7] px-[25.5px] py-5 shadow-[1px_3px_10px_rgba(200,199,199,0.25)] transition-all">
           <div className="flex items-center justify-between">
@@ -1350,6 +1683,8 @@ export function SummaryCardView({
             </div>
           )}
         </article>
+          </>
+        )}
       </section>
 
       {/* 4. S-03 Detailed Examination Section (health_checkup_details) */}
@@ -1397,10 +1732,10 @@ export function SummaryCardView({
             )}
 
             {/* List */}
-            {!loadingDetail && !detailError && visibleDetailItems && (
-              visibleDetailItems.length > 0 ? (
+            {!loadingDetail && !detailError && displayDetailItems && (
+              displayDetailItems.length > 0 ? (
                 <div>
-                  {visibleDetailItems.map((item, idx) => {
+                  {displayDetailItems.map((item, idx) => {
                     const isAbnormal = isDetailItemAbnormal(item);
                     // 정책:
                     // A (판정 가능): 정상/비정상 칩 노출
