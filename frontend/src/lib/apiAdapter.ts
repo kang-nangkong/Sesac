@@ -6,6 +6,8 @@ export interface DetailItem {
   unit: string;
   evaluation?: string;
   isNormal?: boolean;
+  gender?: 'M' | 'F';
+  refMax?: number;
 }
 
 export interface FlaskCheckupRecord {
@@ -140,6 +142,7 @@ export function convertFlaskRecordToDetailItems(
 
   const items: DetailItem[] = [];
   const gender = parseGender(record.gender || record.sex || userGender);
+  const validGender = gender === 'M' || gender === 'F' ? gender : undefined;
 
   // 1. 신체 계측: 체질량지수(BMI)
   // 성별 무관, 한국 성인 기준:
@@ -181,6 +184,7 @@ export function convertFlaskRecordToDetailItems(
       unit: 'kg/m²',
       evaluation,
       isNormal,
+      gender: validGender,
     });
   }
 
@@ -221,6 +225,7 @@ export function convertFlaskRecordToDetailItems(
       unit: 'cm',
       evaluation,
       isNormal,
+      gender: validGender,
     });
   }
 
@@ -286,6 +291,7 @@ export function convertFlaskRecordToDetailItems(
       unit: 'g/dL',
       evaluation,
       isNormal,
+      gender: validGender,
     });
   }
 
@@ -400,6 +406,7 @@ export function convertFlaskRecordToDetailItems(
       unit: 'U/L',
       evaluation,
       isNormal,
+      gender: validGender,
     });
   }
 
@@ -420,6 +427,8 @@ export function convertFlaskRecordToDetailItems(
       unit: 'mg/dL',
       evaluation: isNormal ? '정상' : '참고범위 초과(경계)',
       isNormal,
+      refMax,
+      gender: validGender,
     });
   }
 
@@ -440,14 +449,34 @@ export function convertFlaskRecordToDetailItems(
   }
 
   // 5. 요검사: 요단백
-  // 음성(-, 0) -> 정상
-  // ±, 약양성, trace -> 경계
-  // 양성(+, 1+ 이상) -> 주의 (비정상)
+  // 음성(-, 0, negative) -> 정상
+  // ±, +-, 약양성, 약양성(±), trace -> 경계
+  // 양성(+, 1+ 이상, positive) -> 주의 (비정상)
   if (record.proteinuria != null && String(record.proteinuria).trim() !== '') {
     const pVal = String(record.proteinuria).trim();
-    const isNegative = ['음성', '-', '0', 'negative', 'Negative'].includes(pVal);
-    const isTrace = ['±', '+-', '약양성', 'trace', 'Trace'].includes(pVal);
-    const isPositive = pVal.includes('양성') || pVal.includes('+') || pVal.toLowerCase().includes('positive');
+    const pValLower = pVal.toLowerCase();
+
+    // 1. 경계 (약양성 판정을 양성 판정보다 우선 처리)
+    const isTrace =
+      ['±', '+-', '약양성', '약양성(±)', 'trace', 'Trace'].includes(pVal) ||
+      pVal.includes('약양성') ||
+      pVal.includes('±') ||
+      pVal.includes('+-') ||
+      pValLower === 'trace';
+
+    // 2. 정상
+    const isNegative =
+      !isTrace &&
+      (['음성', '-', '0', 'negative', 'Negative'].includes(pVal) ||
+        pValLower === 'negative');
+
+    // 3. 양성
+    const isPositive =
+      !isTrace &&
+      !isNegative &&
+      (pVal.includes('양성') ||
+        pVal.includes('+') ||
+        pValLower.includes('positive'));
 
     if (isNegative || isTrace || isPositive) {
       const isNormal = isNegative;
