@@ -16,6 +16,13 @@ import {
 import { SummaryCardData } from '@/lib/judgement';
 import { FloatingChatbotIcon } from '@/components/FloatingChatbotIcon';
 import {
+  useSummaryTracking,
+  trackCardExpand,
+  trackChatbotClick,
+  SummaryIndicator,
+  ChatbotEntryPoint,
+} from '@/lib/analytics';
+import {
   selectSummaryHeroImage,
   isValidDetailValue,
   isDetailItemAbnormal,
@@ -396,8 +403,31 @@ export function SummaryCardView({
   }));
 
   const toggleCard = (key: string) => {
+    // GA4: 펼칠 때만 기록 (접을 때는 기록하지 않음). 세부 항목 카드는 항목 이름 대신 detail_item으로만 보냄
+    if (!expandedCards[key]) {
+      const indicator: SummaryIndicator =
+        key === 'bp' ? 'blood_pressure'
+        : key === 'glucose' ? 'glucose'
+        : key === 'cholesterol' ? 'cholesterol'
+        : 'detail_item';
+      trackCardExpand(indicator);
+    }
     setExpandedCards((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  // GA4: 챗봇 열기 버튼 클릭을 기록한 뒤 원래 동작 실행
+  const openChatbotFrom = (entry: ChatbotEntryPoint, handler?: () => void) => () => {
+    trackChatbotClick(entry);
+    (handler || handleLandingChatbot)();
+  };
+
+  // GA4: 실제 요약카드가 표시된 상태에서만 화면 시작·섹션 도달·체류시간 측정
+  useSummaryTracking(
+    !loadingSummary &&
+      !summaryError &&
+      !!summaryData &&
+      summaryData.checkupDate !== '최근 검진 기록 없음'
+  );
 
   // Detail Items (S-03): 가상 데이터가 주입되지 않도록 props/data 기반으로만 결정
   const finalDetailItems = data?.detailItems ?? propDetailItems ?? [];
@@ -1030,7 +1060,7 @@ export function SummaryCardView({
                     {/* AI 루루와 상담하기 Button */}
                     <button
                       type="button"
-                      onClick={onChatbotClick || handleLandingChatbot}
+                      onClick={openChatbotFrom('card_detail', onChatbotClick)}
                       className="w-full max-w-[294px] h-[54px] rounded-[15px] mt-4 mx-auto text-white font-bold text-[15px] flex items-center justify-between px-5 shadow-xs hover:opacity-95 transition-opacity cursor-pointer"
                       style={{
                         background: 'linear-gradient(90deg, #9D7EF1 0%, #33C097 100%)',
@@ -1255,7 +1285,7 @@ export function SummaryCardView({
               {/* AI 루루와 상담하기 Button */}
               <button
                 type="button"
-                onClick={onChatbotClick || handleLandingChatbot}
+                onClick={openChatbotFrom('card_bp', onChatbotClick)}
                 className="w-full max-w-[294px] h-[54px] rounded-[15px] mt-4 mx-auto text-white font-bold text-[15px] flex items-center justify-between px-5 shadow-xs hover:opacity-95 transition-opacity cursor-pointer"
                 style={{
                   background: 'linear-gradient(90deg, #9D7EF1 0%, #33C097 100%)',
@@ -1456,7 +1486,7 @@ export function SummaryCardView({
               {/* AI 루루와 상담하기 Button */}
               <button
                 type="button"
-                onClick={onChatbotClick || handleLandingChatbot}
+                onClick={openChatbotFrom('card_glucose', onChatbotClick)}
                 className="w-full max-w-[294px] h-[54px] rounded-[15px] mt-4 mx-auto text-white font-bold text-[15px] flex items-center justify-between px-5 shadow-xs hover:opacity-95 transition-opacity cursor-pointer"
                 style={{
                   background: 'linear-gradient(90deg, #9D7EF1 0%, #33C097 100%)',
@@ -1659,7 +1689,7 @@ export function SummaryCardView({
               {/* AI 루루와 상담하기 Button */}
               <button
                 type="button"
-                onClick={onChatbotClick || handleLandingChatbot}
+                onClick={openChatbotFrom('card_cholesterol', onChatbotClick)}
                 className="w-full max-w-[294px] h-[54px] rounded-[15px] mt-4 mx-auto text-white font-bold text-[15px] flex items-center justify-between px-5 shadow-xs hover:opacity-95 transition-opacity cursor-pointer"
                 style={{
                   background: 'linear-gradient(90deg, #9D7EF1 0%, #33C097 100%)',
@@ -1805,7 +1835,7 @@ export function SummaryCardView({
           >
             <button
               type="button"
-              onClick={onChatbotFloatingClick || onChatbotClick || handleLandingChatbot}
+              onClick={openChatbotFrom('fab', onChatbotFloatingClick || onChatbotClick)}
               className="pointer-events-auto w-[64px] h-[64px] rounded-full shadow-[1px_4px_16px_rgba(0,0,0,0.12)] hover:shadow-[1px_6px_22px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#2E9E6B] focus:ring-offset-2 cursor-pointer"
               aria-label="AI 챗봇 상담하기"
               title="AI 챗봇 상담하기"
@@ -1870,6 +1900,7 @@ export function SummaryCardView({
                     type="button"
                     onClick={() => {
                       setIsDrawerOpen(false);
+                      trackChatbotClick('drawer');
                       handleLandingChatbot();
                     }}
                     className="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[#173B35] bg-[#EAF5EF]/60 hover:bg-[#EAF5EF] font-bold transition-colors text-left"
