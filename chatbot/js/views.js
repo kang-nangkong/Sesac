@@ -120,6 +120,31 @@
     return box;
   }
 
+  // 답변 아래 따로 붙는 '오늘부터 해볼 행동' 카드 (시안 S-04-07)
+  const ICON_CHECK = '<svg class="action-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12l3.8 3.8 7-7.2"/></svg>';
+  function actionCard(a) {
+    const card = el('section', 'action-card');
+    card.setAttribute('aria-label', '오늘부터 해볼 행동');
+    const head = el('div', 'action-head');
+    head.innerHTML = '<img src="assets/icon-action.svg" alt="">';
+    head.append(el('span', '', '오늘부터 해볼 행동'));
+    const body = el('div', 'action-body');
+    const item = el('div', 'action-item');
+    item.insertAdjacentHTML('beforeend', ICON_CHECK);
+    const txt = el('div', 'action-txt');
+    txt.append(el('b', '', a.title));
+    if (a.text) txt.append(el('p', '', a.text));
+    item.append(txt);
+    body.append(item);
+    if (a.clinic) {
+      const c = el('div', 'action-clinic');
+      c.append(el('span', '', '상담 가능 병과'), el('b', '', a.clinic));
+      body.append(c);
+    }
+    card.append(head, body);
+    return card;
+  }
+
   function answer(r) {
     const { row, col } = botShell();
     const b = el('div', 'bot-bubble');
@@ -128,6 +153,7 @@
     if (r.gauge) b.append(gauge(r.gauge));
     if (r.source) { const s = el('div', 'src', '출처 '); s.append(el('span', '', r.source)); b.append(s); }
     col.append(b);
+    if (r.action && r.action.title) col.append(actionCard(r.action));
     if (r.followUps && r.followUps.length) {
       const chips = el('div', 'chips');
       r.followUps.forEach((q) => { const c = el('button', 'chip', q); c.type = 'button'; c.dataset.ask = q; chips.append(c); });

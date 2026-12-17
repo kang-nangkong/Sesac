@@ -58,7 +58,8 @@ function keepGauge(message, gauge) {
  * 서버가 넣는 건 구획(검진 기록 / 이전 대화 / 사용자 질문)과 '이 JSON 형식으로 답해 달라'는 출력 형식 안내뿐. */
 const OUTPUT_FORMAT = `[응답 형식]
 아래 JSON 객체 하나로만 답해 주세요. 다른 글이나 코드블록 표시는 넣지 마세요.
-{"title": "한 줄 요약", "text": "본문 (줄바꿈은 \\n, 목록은 '- '로 시작)", "gauge": null 또는 {"label": "", "value": 0, "unit": "", "min": 0, "max": 0, "segments": [{"label": "", "from": 0, "to": 0, "color": "normal|warn|danger"}]}, "source": "출처 문구 또는 null", "followUps": ["이어서 물어볼 짧은 질문"]}`;
+{"title": "한 줄 요약", "text": "본문 (줄바꿈은 \\n, 목록은 '- '로 시작)", "gauge": null 또는 {"label": "", "value": 0, "unit": "", "min": 0, "max": 0, "segments": [{"label": "", "from": 0, "to": 0, "color": "normal|warn|danger"}]}, "source": "출처 문구 또는 null", "action": null 또는 {"title": "오늘부터 해볼 행동 한 줄", "text": "어떻게 하면 되는지 한두 문장", "clinic": "상담 받아 볼 수 있는 진료과 또는 null"}, "followUps": ["이어서 물어볼 짧은 질문"]}
+- action 은 화면에서 '오늘부터 해볼 행동' 카드로 따로 보여요. 행동을 안내할 땐 action 에 넣고 text 에는 같은 내용을 되풀이하지 마세요. 안내할 행동이 없으면 null.`;
 
 function checkupDateLabel(iso) {
   const m = String(iso || '').match(/^(\d{4})-(\d{1,2})/);
@@ -152,15 +153,25 @@ function cleanSource(v) {
   return v ? String(v).replace(/^\s*출처\s*[:：]\s*/, '') : undefined;
 }
 
-// 에이전트 답을 화면 형식 { title, text, gauge, source, followUps } 로 맞춘다
+// '오늘부터 해볼 행동' 카드: { title, text, clinic } 만 남긴다 (없거나 비면 null)
+function cleanAction(a) {
+  if (!a) return null;
+  if (typeof a === 'string') a = { title: a };
+  if (typeof a !== 'object') return null;
+  const str = (v, n) => (typeof v === 'string' && v.trim() && !/^null$/i.test(v.trim()) ? v.trim().slice(0, n) : undefined);
+  const title = str(a.title, 80), text = str(a.text || a.description, 300), clinic = str(a.clinic || a.department || a.place, 40);
+  return title || text ? { title: title || text, text: title ? text : undefined, clinic } : null;
+}
+
+// 에이전트 답을 화면 형식 { title, text, gauge, source, action, followUps } 로 맞춘다
 // 형식이 살짝 깨진 JSON(따옴표 누락 등)도 js/reply-repair.js 가 고쳐 읽는다.
 function toReply(answer) {
   const j = parseReply(answer);
   if (j) {
-    return { title: j.title || undefined, text: String(j.text || ''), gauge: j.gauge || null, source: cleanSource(j.source), followUps: Array.isArray(j.followUps) ? j.followUps : [] };
+    return { title: j.title || undefined, text: String(j.text || ''), gauge: j.gauge || null, source: cleanSource(j.source), action: cleanAction(j.action), followUps: Array.isArray(j.followUps) ? j.followUps : [] };
   }
   const lines = answer.trim().split('\n');
-  return { title: lines[0].replace(/^#+\s*|\*\*/g, '').trim(), text: lines.slice(1).join('\n').trim(), gauge: null, followUps: [] };
+  return { title: lines[0].replace(/^#+\s*|\*\*/g, '').trim(), text: lines.slice(1).join('\n').trim(), gauge: null, action: null, followUps: [] };
 }
 
 // 배포된 서버(예전 버전)가 깨진 JSON 을 글로 넘겨준 응답을 다시 화면 형식으로 고친다 (로컬 중계용)
@@ -173,7 +184,7 @@ function repairUpstream(body, req) {
   if (!j) return body;
   console.warn('[HARU] 깨진 답변 JSON 을 보정했어요');
   const gauge = keepGauge(req && req.message, j.gauge) ? j.gauge : null;
-  return JSON.stringify({ title: j.title || undefined, text: String(j.text || ''), gauge, source: cleanSource(j.source), followUps: Array.isArray(j.followUps) ? j.followUps : [] });
+  return JSON.stringify({ title: j.title || undefined, text: String(j.text || ''), gauge, source: cleanSource(j.source), action: cleanAction(j.action), followUps: Array.isArray(j.followUps) ? j.followUps : [] });
 }
 
 async function askAgent(req) {
@@ -196,6 +207,44 @@ async function askAgent(req) {
   const out = toReply(answer);
   if (!keepGauge(message, out.gauge)) out.gauge = null;
   return out;
+}
+
+/* ---------- 통합 화면용: 로그인 회원의 검진 기록 ----------
+ * 요약카드와 같은 백엔드 세션(/api/auth/me)에서 기록을 받아, 검진 항목 전체를 에이전트에 넘긴다.
+ * 유저 ID·성별·나이는 넣지 않는다. 로컬에서만 기본값(5001)을 쓰고, 배포에선 HARU_BACKEND_URL 이 있어야 켜진다. */
+const BACKEND_URL = (process.env.HARU_BACKEND_URL || (process.env.K_SERVICE ? '' : 'http://127.0.0.1:5001')).replace(/\/$/, '');
+const RECORD_FIELDS = [
+  ['수축기 혈압', 'systolic', 'mmHg'], ['이완기 혈압', 'diastolic', 'mmHg'],
+  ['공복혈당', 'fasting_blood_glucose', 'mg/dL'],
+  ['총콜레스테롤', 'total_cholesterol', 'mg/dL'], ['HDL 콜레스테롤', 'hdl_cholesterol', 'mg/dL'],
+  ['LDL 콜레스테롤', 'ldl_cholesterol', 'mg/dL'], ['중성지방', 'triglyceride', 'mg/dL'],
+  ['체질량지수(BMI)', 'bmi', 'kg/m²'], ['허리둘레', 'waist', 'cm'],
+  ['혈색소', 'hemoglobin', 'g/dL'], ['혈청 크레아티닌', 'serum_creatinine', 'mg/dL'],
+  ['신사구체여과율(eGFR)', 'gfr', 'mL/min/1.73m²'],
+  ['AST(SGOT)', 'ast', 'IU/L'], ['ALT(SGPT)', 'alt', 'IU/L'], ['감마지티피(γ-GTP)', 'gamma_gtp', 'IU/L']
+];
+function checkupFromRecord(record) {
+  const ev = record.evaluations || {};
+  const items = RECORD_FIELDS.filter(([, k]) => record[k] != null && record[k] !== '').map(([name, k, unit]) => ({ name, value: record[k], unit }));
+  const evals = { 혈압: ev.bp_eval, 혈당: ev.glucose_eval, 이상지질: ev.lipid_eval };
+  const judgements = Object.fromEntries(Object.entries(evals).filter(([, v]) => v));
+  return Object.assign({ date: record.checkup_date, overallJudgement: ev.overall || '종합 판정 정보 없음', items },
+    Object.keys(judgements).length ? { judgements } : {});
+}
+async function withMemberCheckup(req, body) {
+  const r = await fetch(BACKEND_URL + '/api/auth/me', { headers: { cookie: req.headers.cookie || '' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`auth HTTP ${r.status}`);
+  const auth = await r.json();
+  if (!auth.authenticated || !auth.user) throw Object.assign(new Error('login required'), { status: 401 });
+  const hr = auth.health_record || {};
+  const record = hr.is_empty_result || hr.is_empty ? null : hr.record;
+  const useCheckup = Boolean(body.context && body.context.useCheckup && auth.user.ai_personalization_agreed && record);
+  return {
+    sessionId: typeof body.sessionId === 'string' ? body.sessionId.slice(0, 100) : '',
+    message: body.message,
+    history: Array.isArray(body.history) ? body.history.slice(-20) : [],
+    context: Object.assign({ useCheckup }, useCheckup ? { checkupData: checkupFromRecord(record) } : {})
+  };
 }
 
 function send(res, status, obj) {
@@ -234,26 +283,23 @@ http.createServer((req, res) => {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     if (rateLimited(ip)) return send(res, 429, { error: 'too many requests' });
-    if (CHAT_UPSTREAM) {
-      return readJson(req, 100000).then(async (body) => {
+    const member = new URL(req.url, 'http://x').pathname === '/api/chat/member';
+    if (member && !BACKEND_URL) return send(res, 404, { error: 'not found' });
+    return readJson(req, 100000).then(async (body) => {
+      // 통합 화면(/chat/)에서 온 질문: 브라우저가 보낸 검진 데이터는 버리고, 로그인 세션으로 백엔드에서 직접 받아 넣는다
+      if (member) body = await withMemberCheckup(req, body);
+      if (CHAT_UPSTREAM) {
         const r = await fetch(CHAT_UPSTREAM + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS + 10000) });
         res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         const text = await r.text();
-        res.end(r.ok ? repairUpstream(text, body) : text);
-      }).catch((e) => { console.warn('[HARU] upstream 실패:', e.message); send(res, 502, { error: 'agent failed' }); });
-    }
-    if (!AGENT_ENGINE || !AGENT_LOCATION) return send(res, 502, { error: 'HARU_AGENT_ENGINE not set' });
-    let size = 0; const chunks = [];
-    req.on('data', (c) => { size += c.length; if (size > 100000) req.destroy(); else chunks.push(c); });
-    req.on('end', async () => {
-      try {
-        const reply = await askAgent(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
-        send(res, 200, reply);
-      } catch (e) {
-        // 에이전트 실패 시 옛 프롬프트로 대신 답하지 않는다 → 화면은 '답변을 불러오지 못했어요'
-        console.warn('[HARU] agent 실패:', e.message);
-        send(res, e.status || 502, { error: 'agent failed' });
+        return res.end(r.ok ? repairUpstream(text, body) : text);
       }
+      if (!AGENT_ENGINE || !AGENT_LOCATION) return send(res, 502, { error: 'HARU_AGENT_ENGINE not set' });
+      send(res, 200, await askAgent(body));
+    }).catch((e) => {
+      // 에이전트 실패 시 옛 프롬프트로 대신 답하지 않는다 → 화면은 '답변을 불러오지 못했어요'
+      console.warn('[HARU] agent 실패:', e.message);
+      send(res, e.status || 502, { error: e.status === 401 ? 'login required' : 'agent failed' });
     });
     return;
   }

@@ -69,7 +69,9 @@
     const gauge = g ? (tryParse(g) || tryParse(fixCommon(g))) : null;
     const f = pickBlock(s, 'followUps', '[', ']');
     const followUps = f ? ((f.match(/"((?:[^"\\]|\\.)*)"/g) || []).map((x) => unescape(x.slice(1, -1)))) : [];
-    return { title, text: text || '', gauge, source: pickString(s, 'source') || null, followUps };
+    const a = pickBlock(s, 'action', '{', '}');
+    const action = a ? (tryParse(a) || tryParse(fixCommon(a))) : null;
+    return { title, text: text || '', gauge, source: pickString(s, 'source') || null, action, followUps };
   }
 
   /** 답변 글에서 화면 형식 객체를 꺼낸다. 형식 JSON 이 아니면 null. */

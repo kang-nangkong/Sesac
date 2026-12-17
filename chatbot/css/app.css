@@ -266,6 +266,19 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .gauge-labels.two-rows span.name { top: 17px; }
 
 /* 후속 질문 칩 */
+/* 오늘부터 해볼 행동 카드 (S-04-07) */
+.action-card { width: 100%; max-width: 306px; background: var(--surface); border-radius: var(--r-card); overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.action-head { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 16px; background: var(--green); color: #fff; font-size: 13px; font-weight: 700; }
+.action-head img { width: 25px; height: 23px; flex: none; }
+.action-body { padding: 18px 16px; }
+.action-item { display: flex; gap: 12px; align-items: flex-start; }
+.action-check { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; background: var(--green-deep); overflow: visible; }
+.action-check path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.action-txt { min-width: 0; }
+.action-txt b { display: block; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
+.action-txt p { margin: 8px 0 0; font-size: 14px; color: var(--ink-body); white-space: pre-line; }
+.action-clinic { display: flex; align-items: center; gap: 24px; min-height: 37px; margin-top: 16px; padding: 8px 15px; border-radius: 5px; background: var(--surface-soft); font-size: 12px; color: var(--ink-body); }
+.action-clinic b { font-size: 12px; font-weight: 700; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { padding: 6px 10px; min-height: 30px; border-radius: var(--r); background: var(--green-chip); border: 1px solid var(--green-line); color: var(--green-deep); font-size: 12px; font-weight: 700; }
 

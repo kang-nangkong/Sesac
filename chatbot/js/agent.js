@@ -76,6 +76,7 @@
           title: band[0] === '정상' ? '정상 범위에요.' : band[0] + ' 범위에요.',
           text: (mine && !typed ? `${fmtDate(ctx.checkupDate)} 검진 기준, ` : '') + `공복혈당 ${v}mg/dL는\n${band[1]}에 해당해요.`,
           gauge: glucoseGauge(v), source: SRC,
+          action: v < 100 ? undefined : { title: '단 음료 대신 물 마시기', text: '오늘은 단 음료 대신 물을 마시고,\n식후 10분 걷기를 기록해 보세요', clinic: v < 126 ? '가정의학과' : '내분비내과' },
           followUps: ['생활습관 관리법', '재검사가 필요할까요?']
         };
       }
@@ -106,7 +107,9 @@
         return {
           title: `${band} 범위에요.`,
           text: `${fmtDate(ctx.checkupDate)} 검진 혈압은 ${sys.value}/${dia ? dia.value : '-'}mmHg예요.\n` + tips,
-          gauge: bpGauge(sys.value), source: '대한고혈압학회 진료지침', followUps: ['정상 혈압 기준은?', '진료 때 물어볼 질문 정리']
+          gauge: bpGauge(sys.value), source: '대한고혈압학회 진료지침',
+          action: sys.value < 120 ? undefined : { title: '국물, 젓갈, 장아찌 줄이기', text: '국물, 젓갈, 장아찌를 먹는 양을 줄이고,\n걷기 시간을 기록해 보세요', clinic: '가정의학과' },
+          followUps: ['정상 혈압 기준은?', '진료 때 물어볼 질문 정리']
         };
       }
     },
@@ -319,6 +322,16 @@ ${checkupContext}
     };
   }
 
+  // '오늘부터 해볼 행동' 카드: { title, text, clinic } (없으면 undefined → 카드 안 그림)
+  function sanitizeAction(a) {
+    if (!a) return undefined;
+    if (typeof a === 'string') a = { title: a };
+    if (typeof a !== 'object') return undefined;
+    const str = (v) => (typeof v === 'string' && v.trim() && !/^null$/i.test(v.trim()) ? v.trim() : undefined);
+    const title = str(a.title), text = str(a.text || a.description), clinic = str(a.clinic || a.department || a.place);
+    return title || text ? { title: title || text, text: title ? text : undefined, clinic } : undefined;
+  }
+
   // 서버가 깨진 답변 JSON 을 못 읽고 원문을 글로 넘긴 경우, 여기서 한 번 더 고쳐 읽는다 (js/reply-repair.js)
   function repairRaw(raw) {
     const R = window.HaruReplyRepair;
@@ -338,6 +351,7 @@ ${checkupContext}
       text: raw.text || raw.answer || raw.output || '',
       gauge: sanitizeGauge(raw.gauge),
       source: raw.source,
+      action: sanitizeAction(raw.action),
       followUps: raw.followUps || raw.follow_ups || []
     };
   }

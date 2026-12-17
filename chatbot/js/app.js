@@ -161,7 +161,8 @@
         context: { userId: cfg.user.userId, useCheckup: !!(cfg.user.hasCheckup && up().useCheckup), checkupDate: cfg.user.latestCheckupDate }
       });
       placeholder.replaceWith(V.answer(reply));
-      session.history.push({ role: 'assistant', text: [reply.title, reply.text].filter(Boolean).join('\n') });
+      const act = reply.action ? ['오늘부터 해볼 행동: ' + reply.action.title, reply.action.text, reply.action.clinic && '상담 가능 병과: ' + reply.action.clinic] : [];
+      session.history.push({ role: 'assistant', text: [reply.title, reply.text, ...act].filter(Boolean).join('\n') });
     } catch (err) {
       console.warn('[HARU] agent error', err);
       const errRow = V.error(() => { errRow.remove(); ask(text); });
@@ -313,7 +314,11 @@
         const fields = [
           ['수축기 혈압', 'systolic', 'mmHg'], ['이완기 혈압', 'diastolic', 'mmHg'],
           ['공복혈당', 'fasting_blood_glucose', 'mg/dL'],
-          ['총콜레스테롤', 'total_cholesterol', 'mg/dL'],
+          ['총콜레스테롤', 'total_cholesterol', 'mg/dL'], ['HDL 콜레스테롤', 'hdl_cholesterol', 'mg/dL'],
+          ['LDL 콜레스테롤', 'ldl_cholesterol', 'mg/dL'], ['중성지방', 'triglyceride', 'mg/dL'],
+          ['체질량지수(BMI)', 'bmi', 'kg/m²'], ['허리둘레', 'waist', 'cm'], ['혈색소', 'hemoglobin', 'g/dL'],
+          ['혈청 크레아티닌', 'serum_creatinine', 'mg/dL'], ['신사구체여과율(eGFR)', 'gfr', 'mL/min/1.73m²'],
+          ['AST(SGOT)', 'ast', 'IU/L'], ['ALT(SGPT)', 'alt', 'IU/L'], ['감마지티피(γ-GTP)', 'gamma_gtp', 'IU/L'],
         ];
         cfg.user = {
           userId: auth.user.user_id,

@@ -13,7 +13,8 @@ window.HARU_CONFIG = {
   geminiModel: 'gemini-flash-lite-latest',
 
   // 에이전트 엔드포인트 (server.js 의 /api/chat)
-  agentEndpoint: '/api/chat',
+  // 통합 화면(/chat/)에서는 챗봇 서버의 회원용 경로로 보낸다. 챗봇 서버가 로그인 세션으로 검진 기록 전체(eGFR 등)를 직접 받아 넣는다.
+  agentEndpoint: location.pathname === '/chat' || location.pathname.startsWith('/chat/') ? '/chat/api/chat/member' : '/api/chat',
   integratedMode: location.pathname === '/chat' || location.pathname.startsWith('/chat/'),
   agentTimeoutMs: 100000,
 
