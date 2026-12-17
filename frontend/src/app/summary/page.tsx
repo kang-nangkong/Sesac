@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import Script from 'next/script';
 import { evaluateIndicators, SummaryCardData } from '@/lib/judgement';
 import { SummaryCardView, DetailItem } from '@/components/SummaryCardView';
 import {
@@ -163,24 +164,64 @@ export default function SummaryPage() {
     }
   };
 
+  // GTM 컨테이너 ID (팀원 챗봇 및 요약카드 공통 컨테이너)
+  const GTM_CONTAINER_ID = 'GTM-MVCGCG2V';
+
+  // 실제 건강요약카드 데이터 조회가 완료되고 정상 요약카드가 표시되는 상태에서만 GTM 태그 활성화
+  const isGtmEligible = Boolean(
+    !loadingSummary &&
+    !summaryError &&
+    summaryData &&
+    summaryData.checkupDate !== '최근 검진 기록 없음' &&
+    typeof window !== 'undefined' &&
+    window.location.pathname === '/summary' &&
+    !window.location.pathname.startsWith('/dev') &&
+    !window.location.search.toLowerCase().includes('user_id') &&
+    !window.location.search.toLowerCase().includes('userid') &&
+    !window.location.search.toLowerCase().includes('social_uid') &&
+    !window.location.search.toLowerCase().includes('token')
+  );
+
   return (
-    <SummaryCardView
-      loadingSummary={loadingSummary}
-      summaryError={summaryError}
-      onRetrySummary={fetchSummary}
-      summaryData={summaryData}
-      detailExpanded={detailExpanded}
-      onToggleDetail={handleToggleDetail}
-      loadingDetail={loadingDetail}
-      detailError={detailError}
-      onRetryDetail={fetchSummary}
-      detailItems={detailItems}
-      onLogout={handleLogout}
-      onDevResetUser={handleDevResetUser}
-      isDevMode={isDevMode}
-      onBack={() => {
-        window.location.href = introUrl;
-      }}
-    />
+    <>
+      {isGtmEligible && (
+        <>
+          <Script
+            id="gtm-init"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+              `.trim(),
+            }}
+          />
+          <Script
+            id="gtm-script"
+            strategy="afterInteractive"
+            src={`https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`}
+          />
+        </>
+      )}
+      <SummaryCardView
+        loadingSummary={loadingSummary}
+        summaryError={summaryError}
+        onRetrySummary={fetchSummary}
+        summaryData={summaryData}
+        detailExpanded={detailExpanded}
+        onToggleDetail={handleToggleDetail}
+        loadingDetail={loadingDetail}
+        detailError={detailError}
+        onRetryDetail={fetchSummary}
+        detailItems={detailItems}
+        onLogout={handleLogout}
+        onDevResetUser={handleDevResetUser}
+        isDevMode={isDevMode}
+        onBack={() => {
+          window.location.href = introUrl;
+        }}
+      />
+    </>
   );
 }
