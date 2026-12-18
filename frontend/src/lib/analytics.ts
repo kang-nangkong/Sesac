@@ -33,9 +33,17 @@ function elapsedMs(): number | undefined {
   return Math.round(activeMs + (visibleSince !== null ? now() - visibleSince : 0));
 }
 
+const TESTER_ID_REGEX = /^T\d{2,4}$/i;
+
+export function isValidTesterId(id: string | null | undefined): boolean {
+  if (!id) return false;
+  return TESTER_ID_REGEX.test(id.trim());
+}
+
 function readTesterId(): string | undefined {
   try {
-    return localStorage.getItem(TESTER_KEY) || undefined;
+    const val = localStorage.getItem(TESTER_KEY);
+    return isValidTesterId(val) ? val!.trim().toUpperCase() : undefined;
   } catch {
     return undefined;
   }
@@ -46,7 +54,9 @@ export function saveTesterIdFromUrl() {
   if (typeof window === 'undefined') return;
   try {
     const t = new URLSearchParams(window.location.search).get('tester');
-    if (t) localStorage.setItem(TESTER_KEY, t);
+    if (t && isValidTesterId(t)) {
+      localStorage.setItem(TESTER_KEY, t.trim().toUpperCase());
+    }
   } catch {
     /* 저장 불가 환경 */
   }

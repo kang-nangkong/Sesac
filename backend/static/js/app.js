@@ -2,6 +2,31 @@
  * HARU - 건강검진 간편연동 및 회원가입 메인 클라이언트 스크립트
  */
 
+// 단일 포트 통합 환경(3000번) 및 기존 환경 요약카드 URL 설정
+if (!window.HARU_SUMMARY_URL) {
+  const isUnified = window.location.port === "3000" || window.location.port === "" || window.location.port === "80" || window.location.port === "443";
+  if (isUnified) {
+    window.HARU_SUMMARY_URL = "/summary";
+  } else {
+    const host = window.location.hostname || "localhost";
+    window.HARU_SUMMARY_URL = `http://${host}:3000/summary`;
+  }
+}
+
+// GA4/GTM 비식별 테스터 ID (?tester=T01 등) 최초 접속 감지 및 보존
+(function initTesterId() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const tester = params.get("tester");
+    const TESTER_REGEX = /^T\d{2,4}$/i;
+    if (tester && TESTER_REGEX.test(tester.trim())) {
+      localStorage.setItem("haru_tester_id", tester.trim().toUpperCase());
+    }
+  } catch (e) {
+    // localStorage 접근 제한 환경 안전 처리
+  }
+})();
+
 const STATE = {
   currentScreen: "screenIntro",
   socialProvider: "kakao",

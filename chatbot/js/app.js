@@ -26,14 +26,20 @@
   // 챗봇 주소에 ?tester=T01 이 붙어 있으면 그 값을 저장해서 쓴다.
   // 검진 수치·판정·질문 원문은 보내지 않는다.
   const TESTER_KEY = 'haru_tester_id';
+  const TESTER_ID_REGEX = /^T\d{2,4}$/i;
   try {
     const t = new URLSearchParams(location.search).get('tester');
-    if (t) localStorage.setItem(TESTER_KEY, t);
+    if (t && TESTER_ID_REGEX.test(t.trim())) {
+      localStorage.setItem(TESTER_KEY, t.trim().toUpperCase());
+    }
   } catch { /* 저장 불가 환경 */ }
   let firstMessageTracked = false;
   function track(event, params = {}) {
     let testerId;
-    try { testerId = localStorage.getItem(TESTER_KEY) || undefined; } catch { /* 저장 불가 환경 */ }
+    try {
+      const stored = localStorage.getItem(TESTER_KEY);
+      testerId = (stored && TESTER_ID_REGEX.test(stored.trim())) ? stored.trim().toUpperCase() : undefined;
+    } catch { /* 저장 불가 환경 */ }
     window.dataLayer = window.dataLayer || [];
     // dataLayer는 이전 값을 기억하므로, 이 이벤트에서 쓰지 않는 매개변수는 undefined로 비운다
     window.dataLayer.push({
@@ -377,7 +383,10 @@
         track('chatbot_arrive'); // GA4: 로그인·검진 정보 확인 후 챗봇 화면 도착
         boot();
       })
-      .catch(() => { window.location.href = `http://${window.location.hostname}:5001/`; });
+      .catch(() => {
+        const isUnified = window.location.port === '3000' || !window.location.port || window.location.port === '80' || window.location.port === '443';
+        window.location.href = isUnified ? '/' : `http://${window.location.hostname}:5001/`;
+      });
   } else {
     boot();
   }

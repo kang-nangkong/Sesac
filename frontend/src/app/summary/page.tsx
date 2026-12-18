@@ -26,7 +26,7 @@ export default function SummaryPage() {
   const [detailItems, setDetailItems] = useState<DetailItem[] | null>(null);
   const [isDevMode, setIsDevMode] = useState(false);
   const [introUrl, setIntroUrl] = useState(
-    process.env.NEXT_PUBLIC_INTRO_URL || 'http://localhost:5001'
+    process.env.NEXT_PUBLIC_INTRO_URL || '/'
   );
 
   useEffect(() => {
@@ -35,8 +35,12 @@ export default function SummaryPage() {
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1';
     setIsDevMode(isDev);
-    if (!process.env.NEXT_PUBLIC_INTRO_URL && typeof window !== 'undefined') {
-      if (!isDev) {
+    if (typeof window !== 'undefined') {
+      if (process.env.NEXT_PUBLIC_INTRO_URL) {
+        setIntroUrl(process.env.NEXT_PUBLIC_INTRO_URL);
+      } else if (window.location.port === '3000' || !window.location.port || window.location.port === '80' || window.location.port === '443') {
+        setIntroUrl('/');
+      } else if (!isDev) {
         setIntroUrl('/');
       } else {
         setIntroUrl(`http://${window.location.hostname}:5001`);
@@ -69,9 +73,10 @@ export default function SummaryPage() {
       const authData: FlaskAuthMeResponse = await res.json();
 
       if (!authData.authenticated || !authData.user) {
+        const isUnifiedPort = window.location.port === '3000' || !window.location.port || window.location.port === '80' || window.location.port === '443';
         const loginUrl = process.env.NEXT_PUBLIC_INTRO_URL ||
-          (['localhost', '127.0.0.1'].includes(window.location.hostname)
-            ? `http://${window.location.hostname}:5001/` : '/');
+          (isUnifiedPort ? '/' : (['localhost', '127.0.0.1'].includes(window.location.hostname)
+            ? `http://${window.location.hostname}:5001/` : '/'));
         window.location.replace(loginUrl);
         return;
       }
@@ -127,6 +132,7 @@ export default function SummaryPage() {
         localStorage.removeItem('haru_user_id');
         sessionStorage.removeItem('haru_registration_id');
         localStorage.removeItem('haru_registration_id');
+        localStorage.removeItem('haru_tester_id');
       }
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch {
@@ -152,6 +158,7 @@ export default function SummaryPage() {
           localStorage.removeItem('haru_user_id');
           sessionStorage.removeItem('haru_registration_id');
           localStorage.removeItem('haru_registration_id');
+          localStorage.removeItem('haru_tester_id');
         }
         alert('회원정보가 초기화되었습니다. 처음 화면으로 이동합니다.');
         window.location.href = introUrl;

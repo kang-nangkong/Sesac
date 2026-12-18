@@ -521,7 +521,8 @@ export function SummaryCardView({
         <button
           type="button"
           onClick={onBack || (() => {
-            window.location.href = process.env.NEXT_PUBLIC_INTRO_URL || 'http://localhost:5001';
+            const isUnified = typeof window !== 'undefined' && (window.location.port === '3000' || !window.location.port || window.location.port === '80' || window.location.port === '443');
+            window.location.href = process.env.NEXT_PUBLIC_INTRO_URL || (isUnified ? '/' : 'http://localhost:5001');
           })}
           className="w-full h-12 rounded-xl bg-[#156D56] text-white font-bold text-sm shadow hover:bg-[#173B35] transition-colors"
         >

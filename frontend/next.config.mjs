@@ -9,16 +9,33 @@ const chatbotInternalUrl = (process.env.CHATBOT_INTERNAL_URL || 'http://127.0.0.
 const nextConfig = {
   reactStrictMode: true,
   async rewrites() {
-    return [
-      {
-        source: '/chat/:path*',
-        destination: `${chatbotInternalUrl}/:path*`,
-      },
-      {
-        source: '/api/:path*',
-        destination: `${backendInternalUrl}/api/:path*`,
-      },
-    ];
+    return {
+      beforeFiles: [
+        {
+          source: '/',
+          destination: `${backendInternalUrl}/`,
+        },
+      ],
+      afterFiles: [
+        {
+          source: '/chat',
+          destination: `${chatbotInternalUrl}/`,
+        },
+        {
+          source: '/chat/:path*',
+          destination: `${chatbotInternalUrl}/:path*`,
+        },
+        {
+          source: '/api/:path*',
+          destination: `${backendInternalUrl}/api/:path*`,
+        },
+        {
+          source: '/static/:path*',
+          destination: `${backendInternalUrl}/static/:path*`,
+        },
+      ],
+      fallback: [],
+    };
   },
 };
 
