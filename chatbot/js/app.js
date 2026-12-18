@@ -377,7 +377,10 @@
         track('chatbot_arrive'); // GA4: 로그인·검진 정보 확인 후 챗봇 화면 도착
         boot();
       })
-      .catch(() => { window.location.href = `http://${window.location.hostname}:5001/`; });
+      .catch(() => {
+        const isUnified = window.location.port === '3000' || !window.location.port || window.location.port === '80' || window.location.port === '443';
+        window.location.href = isUnified ? '/' : `http://${window.location.hostname}:5001/`;
+      });
   } else {
     boot();
   }

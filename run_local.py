@@ -46,7 +46,7 @@ try:
         "node", str(next_cli), "dev",
         "--hostname", HOST, "--port", "3000"
     ], {
-        "NEXT_PUBLIC_INTRO_URL": f"http://{HOST}:5001",
+        "NEXT_PUBLIC_INTRO_URL": "/",
         "BACKEND_INTERNAL_URL": f"http://{HOST}:5001",
         "CHATBOT_INTERNAL_URL": f"http://{HOST}:8080"
     })
@@ -61,7 +61,7 @@ try:
         "PORT": "8080"
     })
 
-    print("\nHARU: http://127.0.0.1:5001")
+    print("\nHARU: http://127.0.0.1:3000")
     print("Mode:", "REAL" if REAL else "MOCK")
     print("종료: Control + C\n")
 
